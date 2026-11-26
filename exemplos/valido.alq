@@ -1,0 +1,28 @@
+// Ingredientes globais: declaração única e lista, com e sem inicialização.
+ingrediente terra ouro = 5;
+ingrediente terra prata, cobre;
+ingrediente terra mercurio = 2, enxofre = 3;
+ingrediente terra frascos;
+essencia agua PI = 3.1415;
+
+ritual principal {
+    ingrediente agua pureza = 0.95;
+    ingrediente eter mensagem = "Transmutação realizada!";
+    ingrediente luz sucesso = ativo;
+
+    ciclo enquanto ouro < 10 {
+        transmutar ouro = ouro + 1;
+    }
+
+    destilar 3 vezes {
+        frascos = frascos + 1;
+    }
+
+    oraculo sucesso && ouro == 10 {
+        mostrar(mensagem);
+    } senao {
+        revelar("A reação falhou.");
+    }
+
+    mostrar(ouro, frascos, pureza);
+}

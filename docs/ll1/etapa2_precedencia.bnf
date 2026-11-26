@@ -1,0 +1,46 @@
+# Etapa 2 — Eliminação da ambiguidade das expressões.
+# Cada nível de precedência vira um não terminal (do menor para o maior:
+# || ; && ; == != ; < <= > >= ; + - ; * / % ; unários). A associatividade à
+# esquerda é expressa por regras recursivas à esquerda, como <soma> ::= <soma> <op-soma> <produto>.
+# Ainda não é LL(1): continua havendo recursão à esquerda e prefixos comuns.
+<programa> ::= <globais> "ritual" "principal" <bloco>
+<globais> ::= <globais> <declaracao> | <vazio>
+<bloco> ::= "{" <comandos> "}"
+<comandos> ::= <comandos> <comando> | <vazio>
+<comando> ::= <declaracao> | <atribuicao> | <condicional>
+            | <enquanto> | <destilar> | <saida> | <bloco>
+
+<declaracao> ::= "ingrediente" <tipo> <variaveis> ";"
+              | "essencia" <tipo> <constantes> ";"
+<tipo> ::= "terra" | "agua" | "eter" | "luz"
+<variaveis> ::= <variavel> | <variaveis> "," <variavel>
+<variavel> ::= IDENTIFICADOR | IDENTIFICADOR "=" <expressao>
+<constantes> ::= <constante> | <constantes> "," <constante>
+<constante> ::= IDENTIFICADOR "=" <expressao>
+<atribuicao> ::= "transmutar" IDENTIFICADOR "=" <expressao> ";"
+              | IDENTIFICADOR "=" <expressao> ";"
+<condicional> ::= "oraculo" <expressao> <bloco>
+               | "oraculo" <expressao> <bloco> "senao" <bloco>
+<enquanto> ::= "ciclo" "enquanto" <expressao> <bloco>
+<destilar> ::= "destilar" <expressao> "vezes" <bloco>
+<saida> ::= "mostrar" "(" <argumentos> ")" ";"
+          | "revelar" "(" <argumentos> ")" ";"
+<argumentos> ::= <expressao> | <argumentos> "," <expressao>
+
+<expressao> ::= <ou>
+<ou> ::= <ou> "||" <e> | <e>
+<e> ::= <e> "&&" <igualdade> | <igualdade>
+<igualdade> ::= <igualdade> <op-igualdade> <relacao> | <relacao>
+<op-igualdade> ::= "==" | "!="
+<relacao> ::= <relacao> <op-relacao> <soma> | <soma>
+<op-relacao> ::= "<" | "<=" | ">" | ">="
+<soma> ::= <soma> <op-soma> <produto> | <produto>
+<op-soma> ::= "+" | "-"
+<produto> ::= <produto> <op-produto> <unaria> | <unaria>
+<op-produto> ::= "*" | "/" | "%"
+<unaria> ::= <op-unario> <unaria> | <primaria>
+<op-unario> ::= "!" | "-" | "+"
+<primaria> ::= INTEIRO | REAL | TEXTO | <booleano>
+             | IDENTIFICADOR | "(" <expressao> ")"
+<booleano> ::= "verdadeiro" | "falso" | "ativo" | "inativo"
+<vazio> ::= ""

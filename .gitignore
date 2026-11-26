@@ -1,0 +1,8 @@
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
+docs/*.aux
+docs/*.log
+docs/*.out
+docs/*.synctex.gz

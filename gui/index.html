@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paracelso — compilador da linguagem Alquimia</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke='%23D4A646' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 8v44'/%3E%3Cpath d='M22 10h10a14 14 0 0 1 0 28H22'/%3E%3Cpath d='M16 52h12'/%3E%3Cpath d='M41 44c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6z' fill='%23D4A646' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="preload" href="fontes/plex-mono-400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <!-- Marca e glifos da identidade Paracelso (tria prima: Sal, Mercúrio, Enxofre; Fogo e Água). -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="g-marca" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 8v44"/><path d="M22 10h10a14 14 0 0 1 0 28H22"/><path d="M16 52h12"/>
+      <path d="M41 44c0 0-3 4-3 6a3 3 0 0 0 6 0c0-2-3-6-3-6z" fill="currentColor" stroke-width="1.5"/>
+    </symbol>
+    <symbol id="g-sal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M4 12h16"/></symbol>
+    <symbol id="g-mercurio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5a4 4 0 0 0 8 0"/><circle cx="12" cy="11" r="4.5"/><path d="M12 15.5v6M9 18.5h6"/></symbol>
+    <symbol id="g-enxofre" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l6 10H6z"/><path d="M12 13v8M8.5 17.5h7"/></symbol>
+    <symbol id="g-fogo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l8 15H4z"/></symbol>
+    <symbol id="g-agua" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20L4 5h16z"/></symbol>
+  </svg>
+
+  <header class="barra">
+    <a class="assinatura" href="./" title="Paracelso">
+      <svg class="marca"><use href="#g-marca"/></svg>
+      <span class="nome">Paracelso</span>
+      <span class="subtitulo">compilador da linguagem Alquimia</span>
+    </a>
+    <nav class="grupo" aria-label="Arquivo">
+      <button id="btn-novo" class="fantasma" title="Começar um programa novo">Novo</button>
+      <button id="btn-abrir" class="fantasma" title="Abrir um arquivo .alq (Ctrl+O)">Abrir</button>
+      <button id="btn-salvar" class="fantasma" title="Salvar (Ctrl+S)">Salvar</button>
+      <button id="btn-salvar-como" class="fantasma" title="Salvar em outro arquivo (Ctrl+Shift+S)">Salvar como</button>
+      <select id="sel-exemplos" title="Abrir um programa de exemplo" aria-label="Exemplos"><option value="">Exemplos</option></select>
+    </nav>
+    <span class="espaco"></span>
+    <nav class="grupo" aria-label="Compilação">
+      <button id="btn-executar" class="fantasma" title="Executar o JavaScript gerado no navegador (F6)"><svg class="glifo"><use href="#g-agua"/></svg>Executar</button>
+      <button id="btn-gcc" class="fantasma" title="Traduzir para C, compilar com gcc e executar (F7)">Gerar executável</button>
+      <button id="btn-compilar" class="primario" title="Compilar e mostrar as mensagens (F5)"><svg class="glifo"><use href="#g-fogo"/></svg>Compilar</button>
+    </nav>
+    <button id="btn-ajuda" class="fantasma icone" title="Como usar e atalhos" aria-label="Ajuda">?</button>
+    <input type="file" id="entrada-arquivo" accept=".alq,.txt,text/plain" hidden>
+  </header>
+
+  <section class="fases-barra" aria-label="Fases da análise">
+    <ol class="fases">
+      <li class="fase pendente" id="fase-lexico" title="Sal — análise léxica"><svg class="glifo"><use href="#g-sal"/></svg>Léxico</li>
+      <li class="filete" aria-hidden="true"></li>
+      <li class="fase pendente" id="fase-sintatico" title="Mercúrio — análise sintática"><svg class="glifo"><use href="#g-mercurio"/></svg>Sintático</li>
+      <li class="filete" aria-hidden="true"></li>
+      <li class="fase pendente" id="fase-semantico" title="Enxofre — análise semântica"><svg class="glifo"><use href="#g-enxofre"/></svg>Semântico</li>
+    </ol>
+    <p class="estado" id="estado" aria-live="polite"></p>
+  </section>
+
+  <main class="area" id="area">
+    <section class="col-esq">
+      <div class="painel painel-editor">
+        <div class="cabecalho-editor">
+          <span class="versalete">Fonte</span>
+          <span class="arquivo" id="nome-arquivo">sem-titulo.alq</span>
+          <span class="modificado" id="modificado" hidden>não salvo</span>
+        </div>
+        <div class="editor" id="editor">
+          <div class="calha" id="calha" aria-hidden="true"></div>
+          <div class="codigo">
+            <pre class="realce" id="realce" aria-hidden="true"></pre>
+            <textarea id="fonte" spellcheck="false" wrap="off" autocapitalize="off" autocomplete="off" aria-label="Código-fonte"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="divisor horizontal" id="divisor-h" role="separator" aria-orientation="horizontal" title="Arraste para redimensionar"></div>
+      <div class="painel" id="painel-inferior">
+        <div class="abas" role="tablist" aria-label="Resultados">
+          <button role="tab" data-aba="mensagens" class="ativa">Mensagens <span class="contador" id="cont-erros">0</span></button>
+          <button role="tab" data-aba="panico">Modo pânico <span class="contador" id="cont-sinc">0</span></button>
+          <button role="tab" data-aba="saida">Saída</button>
+          <button role="tab" data-aba="codigo">Código gerado</button>
+        </div>
+        <div class="conteudo ativo" data-conteudo="mensagens" role="tabpanel"><div id="lista-mensagens"></div></div>
+        <div class="conteudo" data-conteudo="panico" role="tabpanel"><div id="rastro"></div></div>
+        <div class="conteudo" data-conteudo="saida" role="tabpanel"><div id="saida"><p class="vazio-painel"><b>Executar</b> roda o JavaScript gerado aqui mesmo, no navegador. <b>Gerar executável</b> traduz o programa para C, compila com o gcc e roda o executável.</p></div></div>
+        <div class="conteudo coluna" data-conteudo="codigo" role="tabpanel">
+          <div class="ferramentas">
+            <div class="alternador" id="alt-codigo" role="group" aria-label="Linguagem"><button data-ling="c" class="ativa">C</button><button data-ling="js">JavaScript</button></div>
+            <span class="espaco"></span>
+            <button id="btn-copiar" class="fantasma pequeno">Copiar</button>
+            <button id="btn-baixar" class="fantasma pequeno">Baixar</button>
+          </div>
+          <pre class="codigo-gerado" id="codigo-gerado"></pre>
+        </div>
+      </div>
+    </section>
+
+    <div class="divisor vertical" id="divisor-v" role="separator" aria-orientation="vertical" title="Arraste para redimensionar"></div>
+
+    <section class="painel col-dir" id="painel-lateral">
+      <div class="abas" role="tablist" aria-label="Análise">
+        <button role="tab" data-aba="arvore" class="ativa">Árvore sintática</button>
+        <button role="tab" data-aba="tokens">Tokens <span class="contador" id="cont-tokens">0</span></button>
+        <button role="tab" data-aba="ll1">Gramática LL(1)</button>
+        <button class="expandir" id="btn-maximizar" title="Expandir o painel (Esc para voltar)" aria-label="Expandir painel">⤢</button>
+      </div>
+      <div class="conteudo ativo coluna" data-conteudo="arvore" role="tabpanel">
+        <div class="ferramentas">
+          <div class="alternador" id="alt-arvore" role="group" aria-label="Tipo de árvore">
+            <button data-modo="derivacao" class="ativa" title="Árvore gerada pelo parser LL(1): um nó por não terminal da gramática">Derivação</button>
+            <button data-modo="ast" title="Árvore sintática abstrata, com os tipos calculados na análise semântica">AST</button>
+          </div>
+          <label title="Esconde as produções vazias (ε) e os não terminais que só derivam ε"><input type="checkbox" id="op-vazio" checked>ocultar ε</label>
+          <label title="Junta cadeias de não terminais com um único filho e achata listas recursivas. Desmarque para ver a derivação completa."><input type="checkbox" id="op-compactar" checked>compactar</label>
+          <span class="espaco"></span>
+          <div class="alternador zoom" role="group" aria-label="Zoom">
+            <button id="btn-zoom-menos" title="Diminuir" aria-label="Diminuir">−</button>
+            <button id="btn-zoom-ajustar" title="Ajustar à largura do painel">Ajustar</button>
+            <button id="btn-zoom-mais" title="Aumentar" aria-label="Aumentar">+</button>
+          </div>
+        </div>
+        <div class="tela-arvore" id="tela-arvore"></div>
+        <div class="legenda">
+          <span><i class="l-nt"></i>não-terminal</span>
+          <span><i class="l-t"></i>terminal</span>
+          <span><i class="l-lit"></i>literal</span>
+          <span><i class="l-erro"></i>erro · descartado</span>
+          <span class="dica">clique num nó para recolher; numa folha, para achar no código</span>
+        </div>
+      </div>
+      <div class="conteudo" data-conteudo="tokens" role="tabpanel">
+        <table class="tabela tokens">
+          <thead><tr><th>#</th><th>Lexema</th><th>Categoria</th><th>Token</th><th>Ln</th><th>Col</th></tr></thead>
+          <tbody id="corpo-tokens"></tbody>
+        </table>
+      </div>
+      <div class="conteudo coluna" data-conteudo="ll1" id="painel-ll1" role="tabpanel">
+        <div class="ferramentas"><label>Etapa <select aria-label="Etapa da gramática"></select></label></div>
+        <div class="ll1-conteudo"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="status">
+    <span>Linhas <b id="st-linhas">0</b></span>
+    <span>Caracteres <b id="st-caracteres">0</b></span>
+    <span>Tokens <b id="st-tokens">0</b></span>
+    <span>Erros <b id="st-erros">0</b></span>
+    <span>Ln <b id="st-ln">1</b> · Col <b id="st-col">1</b></span>
+    <span class="espaco"></span>
+    <span id="st-gcc">gcc: verificando</span>
+    <button id="btn-tema" class="link" title="Alternar entre o tema escuro (nigredo) e o claro (pergaminho)">Tema: nigredo</button>
+  </footer>
+
+  <dialog id="ajuda" aria-labelledby="ajuda-titulo">
+    <form method="dialog">
+      <h2 id="ajuda-titulo">Como usar o Paracelso</h2>
+      <ol class="passos">
+        <li>Escreva um programa ou use <b>Abrir</b> / <b>Exemplos</b>. A análise roda a cada tecla.</li>
+        <li>A barra de fases mostra o andamento: <span class="g-ref"><svg class="glifo"><use href="#g-sal"/></svg>Sal</span> é a análise léxica, <span class="g-ref"><svg class="glifo"><use href="#g-mercurio"/></svg>Mercúrio</span> a sintática e <span class="g-ref"><svg class="glifo"><use href="#g-enxofre"/></svg>Enxofre</span> a semântica.</li>
+        <li>Linhas com erro ficam marcadas em cinábrio. Clique numa mensagem para ir ao erro. Tokens riscados foram descartados pelo modo pânico.</li>
+        <li>Na árvore, clique num nó para recolhê-lo e numa folha para achar o token no código.</li>
+        <li><b>Executar</b> roda o programa no navegador; <b>Gerar executável</b> usa o gcc.</li>
+      </ol>
+      <h3>Atalhos</h3>
+      <table class="tabela atalhos">
+        <tr><td><kbd>F5</kbd></td><td>Compilar</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Salvar</td></tr>
+        <tr><td><kbd>F6</kbd></td><td>Executar</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd></td><td>Salvar como</td></tr>
+        <tr><td><kbd>F7</kbd></td><td>Gerar executável</td><td><kbd>Ctrl</kbd>+<kbd>O</kbd></td><td>Abrir</td></tr>
+        <tr><td><kbd>Tab</kbd></td><td>Recuo de 4 espaços</td><td><kbd>Esc</kbd></td><td>Fechar painel expandido</td></tr>
+      </table>
+      <div class="acoes-dialogo"><button class="fantasma" value="fechar" autofocus>Fechar</button></div>
+    </form>
+  </dialog>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

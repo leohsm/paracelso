@@ -1,0 +1,55 @@
+# Etapa 3 — Eliminação da recursão à esquerda.
+# Regra aplicada: A ::= A α | β  passa a ser  A ::= β A'  e  A' ::= α A' | ε.
+# Ex.: <soma> ::= <soma> <op-soma> <produto> | <produto>  vira
+#      <soma> ::= <produto> <resto-soma>  e  <resto-soma> ::= <op-soma> <produto> <resto-soma> | ε.
+# Ainda não é LL(1): <variavel> e <condicional> têm alternativas com o mesmo prefixo.
+<programa> ::= <globais> "ritual" "principal" <bloco>
+<globais> ::= <declaracao> <globais> | <vazio>
+<bloco> ::= "{" <comandos> "}"
+<comandos> ::= <comando> <comandos> | <vazio>
+<comando> ::= <declaracao> | <atribuicao> | <condicional>
+            | <enquanto> | <destilar> | <saida> | <bloco>
+
+<declaracao> ::= "ingrediente" <tipo> <variaveis> ";"
+              | "essencia" <tipo> <constantes> ";"
+<tipo> ::= "terra" | "agua" | "eter" | "luz"
+<variaveis> ::= <variavel> <mais-variaveis>
+<mais-variaveis> ::= "," <variavel> <mais-variaveis> | <vazio>
+<variavel> ::= IDENTIFICADOR | IDENTIFICADOR "=" <expressao>
+<constantes> ::= <constante> <mais-constantes>
+<mais-constantes> ::= "," <constante> <mais-constantes> | <vazio>
+<constante> ::= IDENTIFICADOR "=" <expressao>
+<atribuicao> ::= "transmutar" IDENTIFICADOR "=" <expressao> ";"
+              | IDENTIFICADOR "=" <expressao> ";"
+<condicional> ::= "oraculo" <expressao> <bloco>
+               | "oraculo" <expressao> <bloco> "senao" <bloco>
+<enquanto> ::= "ciclo" "enquanto" <expressao> <bloco>
+<destilar> ::= "destilar" <expressao> "vezes" <bloco>
+<saida> ::= "mostrar" "(" <argumentos> ")" ";"
+          | "revelar" "(" <argumentos> ")" ";"
+<argumentos> ::= <expressao> <mais-argumentos>
+<mais-argumentos> ::= "," <expressao> <mais-argumentos> | <vazio>
+
+<expressao> ::= <ou>
+<ou> ::= <e> <resto-ou>
+<resto-ou> ::= "||" <e> <resto-ou> | <vazio>
+<e> ::= <igualdade> <resto-e>
+<resto-e> ::= "&&" <igualdade> <resto-e> | <vazio>
+<igualdade> ::= <relacao> <resto-igualdade>
+<resto-igualdade> ::= <op-igualdade> <relacao> <resto-igualdade> | <vazio>
+<op-igualdade> ::= "==" | "!="
+<relacao> ::= <soma> <resto-relacao>
+<resto-relacao> ::= <op-relacao> <soma> <resto-relacao> | <vazio>
+<op-relacao> ::= "<" | "<=" | ">" | ">="
+<soma> ::= <produto> <resto-soma>
+<resto-soma> ::= <op-soma> <produto> <resto-soma> | <vazio>
+<op-soma> ::= "+" | "-"
+<produto> ::= <unaria> <resto-produto>
+<resto-produto> ::= <op-produto> <unaria> <resto-produto> | <vazio>
+<op-produto> ::= "*" | "/" | "%"
+<unaria> ::= <op-unario> <unaria> | <primaria>
+<op-unario> ::= "!" | "-" | "+"
+<primaria> ::= INTEIRO | REAL | TEXTO | <booleano>
+             | IDENTIFICADOR | "(" <expressao> ")"
+<booleano> ::= "verdadeiro" | "falso" | "ativo" | "inativo"
+<vazio> ::= ""

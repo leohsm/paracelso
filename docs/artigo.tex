@@ -1,0 +1,430 @@
+\documentclass[12pt]{article}
+\usepackage{sbc-template}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx,url}
+\usepackage{listings}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\sloppy
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  columns=fullflexible, keepspaces=true, showstringspaces=false,
+  breaklines=true, breakatwhitespace=false, tabsize=4,
+  aboveskip=6pt, belowskip=6pt,
+  literate={á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1
+           {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1 {ó}{{\'o}}1
+           {ô}{{\^o}}1 {õ}{{\~o}}1 {ú}{{\'u}}1 {ç}{{\c c}}1
+           {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1
+           {Ú}{{\'U}}1 {Ç}{{\c C}}1
+}
+
+\title{Paracelso: construção de um compilador didático\\
+para a linguagem Alquimia}
+\author{Leonardo Herrero S. Martins\inst{1}}
+\address{Universidade Tecnológica Federal do Paraná (UTFPR)\\
+  Ciência da Computação\\
+  Medianeira -- Paraná -- Brasil
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper presents Paracelso, an educational compiler for Alquimia, a
+statically typed language inspired by an alchemical laboratory. The
+implementation performs lexical, syntactic and semantic analysis and
+translates accepted programs into executable JavaScript. The language
+supports four data types, single and multiple variable declarations,
+constants, conditional statements and two repetition structures. The
+paper describes the compiler stages, provides the complete Backus--Naur
+grammar and discusses valid and invalid programs. Diagnostics in
+Portuguese identify the offending token, source position and expected
+token or category. Validation comprises 61 automated tests.
+\end{abstract}
+
+\begin{resumo}
+Este artigo apresenta o Paracelso, compilador didático da Alquimia,
+linguagem de tipagem estática inspirada em um laboratório alquímico.
+A implementação realiza análises léxica, sintática e semântica e
+traduz programas aceitos para JavaScript executável. A linguagem
+oferece quatro tipos, declarações individuais e em lista, constantes,
+condicionais e duas estruturas de repetição. São descritas as etapas do
+compilador, a gramática completa em Backus--Naur e exemplos válidos e
+inválidos. Os diagnósticos em português identificam o token originário,
+a posição e o token ou categoria esperado. A validação compreende 61
+testes automatizados.
+\end{resumo}
+
+\section{Introdução e definição de compiladores}
+
+Um compilador é um programa que traduz código escrito em uma linguagem
+fonte para uma linguagem alvo~\cite{aho,louden}. Essa tradução procura preservar o
+significado das operações expressas no programa e identificar violações
+das regras da linguagem. O destino pode ser código de máquina, uma
+representação intermediária ou outra linguagem de alto nível. Neste
+último caso, também se utiliza o termo transpilador. As etapas de análise
+extraem e verificam a estrutura do programa; a etapa de geração constrói
+a representação de destino. Essa divisão em uma parte de análise
+(\textit{front-end}) e uma de síntese (\textit{back-end}) é apresentada
+por Aho et al.~\cite{aho} e também descrita por Nystrom~\cite{nystrom-mapa}.
+
+O objetivo deste trabalho é aplicar essas etapas a uma linguagem pequena,
+com recursos suficientes para demonstrar declarações, expressões, seleção
+e repetição. A identidade temática parte de um glossário de termos alquímicos
+adotado como referência: ingredientes representam variáveis, essências representam constantes,
+rituais representam blocos e transmutações representam atribuições.
+O compilador recebe o nome Paracelso e a linguagem, Alquimia.
+
+A aplicação atende ao mínimo de análise léxica e sintática com controle
+básico de erros. Acrescenta análise semântica, tabela de símbolos,
+escopos e geração de JavaScript. O código-fonte pode ser informado pela
+entrada padrão ou por arquivo. A implementação manual, sem geradores
+Lex/Yacc ou equivalentes, torna explícita a ligação entre a gramática
+e as funções responsáveis pela análise. O texto segue o modelo de
+artigos da Sociedade Brasileira de Computação~\cite{sbc}.
+
+\section{Etapas de análise}
+
+\subsection{Análise léxica}
+
+A análise léxica percorre caracteres e os agrupa em unidades chamadas
+tokens. Cada unidade possui uma categoria; o trecho original que a
+produziu é seu lexema. Espaços e comentários podem ser descartados,
+enquanto a posição no texto é preservada para diagnóstico.
+Nystrom~\cite{nystrom-lexico} apresenta esse processamento como a
+conversão do fluxo de caracteres em unidades significativas para o parser;
+Louden~\cite{louden} descreve os tokens por meio de expressões regulares
+e autômatos finitos.
+
+No Paracelso, \texttt{ingrediente terra ouro = 10;} produz, em sequência,
+as categorias \texttt{ingrediente}, \texttt{terra},
+\texttt{IDENTIFICADOR}, \texttt{=}, \texttt{INTEIRO} e \texttt{;}.
+Cada token armazena categoria, lexema, linha, coluna e valor do literal,
+quando aplicável. O token interno \texttt{EOF} indica o fim da entrada.
+Um símbolo como \texttt{@} gera erro léxico, pois não pertence ao conjunto
+de símbolos da versão implementada.
+
+\subsection{Análise sintática}
+
+A análise sintática verifica se a sequência de tokens pode ser derivada
+da gramática. O resultado adotado é uma árvore sintática abstrata
+(AST), que registra as construções relevantes sem armazenar todos os
+delimitadores. Em \texttt{ouro = 5 + 2;}, por exemplo, o nó de atribuição
+contém o nome de destino e um nó de soma com dois literais.
+A divisão das expressões em níveis de precedência permite distinguir
+\texttt{2 + 3 * 4} de \texttt{(2 + 3) * 4}.
+
+O parser do projeto usa descida recursiva~\cite{aho,louden}: cada grupo
+de produções corresponde a um método, como declaração, bloco ou expressão. Os
+operadores binários são consumidos da esquerda para a direita; níveis
+mais internos reconhecem operadores de maior precedência. A ausência de
+\texttt{;} após uma declaração produz erro sintático na posição do
+próximo token. Depois do diagnóstico, a recuperação em modo pânico
+descarta tokens até encontrar um \texttt{;}, uma palavra que inicia
+comando, um identificador seguido de \texttt{=} ou o fechamento de bloco.
+Identificadores isolados não reiniciam a análise, o que evita erros em
+cascata: em \texttt{ingrediente texto a;}, apenas o tipo desconhecido
+é relatado.
+
+\subsection{Análise semântica}
+
+A análise semântica verifica restrições que dependem do significado das
+construções. Um programa pode ter forma gramatical correta e ainda
+referenciar um nome inexistente ou atribuir texto a um número.
+A resolução de nomes associa referências às declarações visíveis;
+a verificação de tipos determina quais operações são admissíveis.
+Essas verificações ocorrem sobre a AST, antes da execução, conforme a
+organização apresentada por Nystrom~\cite{nystrom-semantico}.
+
+No Paracelso, uma pilha de mapas representa os escopos da tabela de
+símbolos. Cada símbolo registra um identificador interno, nome, tipo e
+condição de constante. A busca começa no escopo mais interno. A análise
+rejeita duplicações no mesmo bloco, nomes fora de escopo, alteração de
+essências e operações entre tipos incompatíveis. Todas as ramificações
+e corpos de laço são visitados, independentemente de sua execução futura.
+
+\section{Especificação da linguagem e aplicação prática}
+
+\subsection{Programa, tipos e declarações}
+
+Um programa possui declarações globais opcionais, seguidas de um único
+\texttt{ritual principal \{ ... \}}. Os comandos executáveis ficam
+dentro de blocos. O glossário apresenta opções conceituais; nesta versão,
+o tipo é obrigatório em toda declaração. A Tabela~\ref{tab:tipos}
+resume os quatro tipos disponíveis.
+
+\begin{table}[ht]
+\centering
+\caption{Tipos da linguagem e valores de inicialização padrão.}
+\label{tab:tipos}
+\begin{tabular}{lll}
+\hline
+Tipo & Significado & Valor padrão \\
+\hline
+\texttt{terra} & Inteiro & \texttt{0} \\
+\texttt{agua} & Real & \texttt{0.0} \\
+\texttt{eter} & Texto & Texto vazio \\
+\texttt{luz} & Booleano & \texttt{falso} \\
+\hline
+\end{tabular}
+\end{table}
+
+São aceitas declarações individuais e em lista, com e sem inicialização,
+inclusive listas mistas. Todos os nomes de uma lista compartilham o
+tipo informado. \texttt{essencia} declara constantes e exige um valor
+para cada nome. Ingredientes sem inicializador recebem o valor padrão
+do tipo, evitando valores indefinidos na execução. Os itens de uma
+lista são processados na ordem textual.
+
+\begin{lstlisting}
+ingrediente terra ouro;
+ingrediente terra prata = 5;
+ingrediente terra cobre, ferro;
+ingrediente terra mercurio = 2, enxofre = 3;
+ingrediente terra a, b = 1, c;
+essencia agua PI = 3.1415;
+\end{lstlisting}
+
+Um nome é visível após sua declaração. Blocos criam escopos locais;
+uma declaração interna pode sombrear um nome externo. O inicializador
+é analisado antes de registrar o novo nome, podendo usar uma declaração
+externa de mesmo nome. Não existe inferência de tipos nesta versão.
+
+\subsection{Regras léxicas e operadores}
+
+Identificadores seguem \texttt{[A-Za-z\_][A-Za-z0-9\_]*}, com distinção
+entre maiúsculas e minúsculas. Uma palavra com acento ou \texttt{ç},
+como \texttt{ação}, é rejeitada por inteiro em um único erro léxico,
+pois esses caracteres só são aceitos dentro de textos. Inteiros são sequências de dígitos e reais
+exigem dígitos antes e depois do ponto decimal. Não há notação
+exponencial. Textos usam aspas duplas e aceitam acentos e os escapes
+\texttt{\textbackslash n}, \texttt{\textbackslash r},
+\texttt{\textbackslash t}, \texttt{\textbackslash"} e
+\texttt{\textbackslash\textbackslash}.
+Comentários usam \texttt{//}, \texttt{\#} ou
+\texttt{/* ... */}, sem aninhamento.
+
+Na ordem crescente de precedência, os grupos de operadores são
+\texttt{||}; \texttt{\&\&}; \texttt{== !=};
+\texttt{< <= > >=}; \texttt{+ -}; \texttt{* / \%};
+e os unários \texttt{! - +}. Parênteses alteram a ordem de avaliação.
+Operadores aritméticos exigem números, exceto \texttt{+}, que também
+concatena dois textos. A divisão sempre produz \texttt{agua}; o resto
+exige \texttt{terra}. Comparações numéricas e operações lógicas
+produzem \texttt{luz}. Igualdade admite tipos iguais ou dois números.
+A conversão de \texttt{terra} para \texttt{agua} é permitida em
+inicializações e atribuições; a conversão inversa é rejeitada.
+
+\subsection{Condicional, laços e saída}
+
+\texttt{oraculo} implementa seleção por condição booleana, com
+\texttt{senao} opcional. \texttt{ciclo enquanto} testa uma condição
+\texttt{luz} antes de cada repetição. \texttt{destilar} aceita uma
+quantidade \texttt{terra}, avaliada uma única vez na entrada do laço.
+Uma quantidade positiva repete o bloco esse número de vezes; zero e
+valores negativos não executam o corpo. Essas duas construções atendem
+ao requisito de estruturas de repetição distintas.
+
+\texttt{mostrar} e \texttt{revelar} são comandos equivalentes de saída:
+recebem uma ou mais expressões, separam os valores por espaços e
+encerram a linha. Atribuições podem ter o prefixo \texttt{transmutar}.
+Condicionais e laços exigem blocos com chaves.
+
+\subsection{Organização da implementação e geração de código}
+
+O projeto usa módulos JavaScript e Node.js 20 ou superior, sem
+dependências externas. O módulo \texttt{lexer.js} transforma a fonte em
+tokens; \texttt{parser.js} constrói a AST;
+\texttt{semantico.js} valida símbolos e tipos;
+\texttt{gerador.js} traduz a AST validada;
+\texttt{compilador.js} coordena as etapas; e \texttt{cli.js}
+implementa a interface de linha de comando.
+
+A Figura~\ref{fig:fluxo} sintetiza o processamento. Uma etapa seguinte
+só é iniciada quando a anterior termina sem erros. Não há geração de
+código para programas rejeitados. A AST é exposta pela opção
+\verb|--ast|, e os tokens pela opção \verb|--tokens|, que executa
+somente a análise léxica.
+
+\begin{figure}[ht]
+\centering
+\small
+\fbox{Fonte}\ $\longrightarrow$\ \fbox{Tokens}\
+$\longrightarrow$\ \fbox{AST}\ $\longrightarrow$\
+\fbox{Validação}\ $\longrightarrow$\ \fbox{JavaScript}
+\caption{Fluxo de compilação do Paracelso.}
+\label{fig:fluxo}
+\end{figure}
+
+O código de destino usa \texttt{let} para ingredientes, \texttt{const}
+para essências, \texttt{if/else} para oráculos e \texttt{while} para
+ciclos. Destilações são traduzidas para um contador interno e uma
+quantidade armazenada antes do \texttt{for}. Cada símbolo recebe um nome
+interno exclusivo, preservando sombreamento e evitando colisões com
+palavras do JavaScript. O arquivo resultante é executado separadamente
+em Node.js.
+
+\section{Gramática em Backus--Naur}
+
+A gramática completa da versão implementada aparece a seguir e também
+está no arquivo \texttt{docs/gramatica.bnf}. Símbolos entre aspas são
+terminais; nomes entre sinais de menor e maior são não terminais.
+A produção \verb|<vazio> ::= ""| representa a cadeia vazia
+($\varepsilon$), sem consumir símbolos da entrada; não se trata de
+um token de texto vazio. \texttt{IDENTIFICADOR},
+\texttt{INTEIRO}, \texttt{REAL} e \texttt{TEXTO} são categorias léxicas.
+O parser exige fim da entrada após o programa. As caudas de operadores
+são interpretadas da esquerda para a direita. As restrições de tipos e
+escopos pertencem à análise semântica.
+
+\lstinputlisting[lastline=50]{gramatica.bnf}
+
+\section{Programas de exemplo e definição dos erros}
+
+\subsection{Programa válido}
+
+O programa \texttt{exemplos/valido.alq} reúne declarações únicas e em
+lista, com e sem atribuição inicial, os quatro tipos, uma essência,
+condicional com alternativa e os dois laços. O ciclo aumenta
+\texttt{ouro} até 10; a destilação incrementa \texttt{frascos} três
+vezes. O teste do oráculo é booleano e todas as referências apontam
+para nomes declarados em escopos acessíveis.
+
+\lstinputlisting{../exemplos/valido.alq}
+
+Sua compilação e execução podem ser realizadas com:
+\begin{lstlisting}
+node src/cli.js exemplos/valido.alq --gerar saida.js
+node saida.js
+\end{lstlisting}
+A saída do programa é:
+\begin{lstlisting}
+Transmutação realizada!
+10 3 0.95
+\end{lstlisting}
+
+\subsection{Programa inválido por erro sintático}
+
+\lstinputlisting{../exemplos/invalido_sintatico.alq}
+
+Falta o ponto e vírgula após \texttt{10}. O token originário do
+diagnóstico é \texttt{mostrar}, porque é o primeiro token encontrado
+quando o parser exige \texttt{;}. A linha 3, coluna 5, identifica essa
+posição. A mensagem é:
+\begin{lstlisting}
+Erro sintático na linha 3, coluna 5: encontrado "mostrar" (palavra reservada); esperado ";".
+\end{lstlisting}
+
+\subsection{Erros léxicos e semânticos}
+
+O arquivo seguinte contém um símbolo que não pertence à linguagem:
+\lstinputlisting{../exemplos/invalido_lexico.alq}
+A presença de \texttt{@}, na linha 2, coluna 33, é um erro léxico.
+O diagnóstico classifica o lexema como inválido e informa
+que era esperado um identificador, literal, operador ou delimitador
+válido. Não se inicia a análise sintática dessa entrada.
+
+O programa abaixo possui sintaxe válida, mas viola quatro regras
+semânticas:
+\lstinputlisting{../exemplos/invalido_semantico.alq}
+
+\begin{enumerate}
+\item Na linha 2, coluna 30, o token de texto \texttt{"texto"} é
+usado para inicializar \texttt{ouro}, de tipo \texttt{terra}.
+Era esperada uma expressão do tipo \texttt{terra}.
+\item Na linha 3, coluna 16, \texttt{prata} não foi declarada.
+Era esperado um identificador declarado em escopo acessível.
+\item Na linha 5, coluna 16, \texttt{LIMITE} é uma essência e não
+pode receber nova atribuição. Era esperado um ingrediente modificável.
+\item Na linha 6, coluna 13, \texttt{ouro} é numérico e foi usado
+como condição. Era esperada uma expressão do tipo \texttt{luz}.
+\end{enumerate}
+
+O controle de erros apresenta etapa, linha, coluna, lexema, categoria
+do token (palavra reservada, identificador, número, literal de texto,
+operador ou delimitador) e expectativa em português. O fim da entrada é
+relatado como ``fim do arquivo''. Quando o caractere não gera token
+válido, o erro léxico registra o lexema problemático. Para erros
+semânticos, a expectativa é um tipo ou categoria admissível.
+Na análise sintática, a recuperação evita encerrar o processamento no
+primeiro erro, mas não pretende oferecer uma correção automática.
+
+\section{Validação e limitações}
+
+A suíte executada por \verb|node --test| possui 61 testes, todos
+aprovados na verificação realizada. Ela inclui declarações individuais,
+listas e valores padrão; precedência e associatividade; condições e
+laços aninhados; avaliação única da quantidade de destilações;
+resolução de escopos; constantes; conversão numérica; comentários e
+escapes; programas inválidos; mensagens com posição e categoria do
+token; recuperação sintática sem erros em cascata; entrada padrão; geração e execução do JavaScript.
+Os testes da interface verificam os códigos de saída 0 para sucesso,
+1 para erro no programa e 2 para erro de uso ou entrada/saída, além da
+proteção contra sobrescrever o arquivo-fonte com o código de destino.
+
+O programa válido produziu as duas linhas de saída apresentadas.
+O exemplo sintático foi rejeitado com o delimitador esperado, e o
+exemplo semântico produziu os quatro diagnósticos descritos.
+Os testes verificam casos definidos para esta implementação; não
+constituem prova formal de correção do compilador.
+
+Os números de destino usam \texttt{Number} do JavaScript, com precisão
+limitada de ponto flutuante. Inteiros muito grandes podem perder
+precisão. Literais não finitos são rejeitados, mas não há análise
+estática de divisão por zero, estouro em operações ou terminação dos
+laços. Funções, parâmetros, retorno, arrays e leitura de dados durante
+a execução, sugeridos no glossário, permanecem como extensões futuras.
+
+\section{Conclusão}
+
+O Paracelso demonstra a construção de um compilador por meio de uma
+linguagem temática com gramática explícita. A implementação reconhece
+os quatro tipos, declarações individuais e em lista, condicionais e
+duas formas de repetição, atendendo aos requisitos práticos fornecidos.
+As análises léxica e sintática identificam símbolos e estruturas
+inválidas; a análise semântica verifica nomes, tipos e constantes.
+A geração de JavaScript permite observar o comportamento de programas
+aceitos, e os diagnósticos em português tornam os erros localizáveis.
+A separação em módulos oferece uma base para futuras extensões sem
+alterar a identidade alquímica da linguagem.
+
+\begin{thebibliography}{99}
+\bibitem[Aho et al. 2008]{aho}
+Aho, A. V., Lam, M. S., Sethi, R. e Ullman, J. D. (2008).
+\textit{Compiladores: princípios, técnicas e ferramentas}. 2. ed.
+Pearson Addison-Wesley, São Paulo.
+
+\bibitem[Louden 2004]{louden}
+Louden, K. C. (2004). \textit{Compiladores: princípios e práticas}.
+Pioneira Thomson Learning, São Paulo.
+
+\bibitem[Nystrom 2021a]{nystrom-mapa}
+Nystrom, R. (2021a). A Map of the Territory. In: \textit{Crafting
+Interpreters}. Genever Benning.
+\url{https://craftinginterpreters.com/a-map-of-the-territory.html}.
+Acesso em: 1 out. 2026.
+
+\bibitem[Nystrom 2021b]{nystrom-lexico}
+Nystrom, R. (2021b). Scanning. In: \textit{Crafting Interpreters}.
+Genever Benning.
+\url{https://craftinginterpreters.com/scanning.html}.
+Acesso em: 1 out. 2026.
+
+\bibitem[Nystrom 2021c]{nystrom-semantico}
+Nystrom, R. (2021c). Resolving and Binding. In: \textit{Crafting
+Interpreters}. Genever Benning.
+\url{https://craftinginterpreters.com/resolving-and-binding.html}.
+Acesso em: 1 out. 2026.
+
+\bibitem[SBC 2017]{sbc}
+Sociedade Brasileira de Computação (2017). \textit{Modelo para artigos
+de conferências da SBC}. Arquivo de estilo \texttt{sbc-template.sty},
+atualizado em dezembro de 2017, disponibilizado pelo SBGames.
+\url{https://www.sbgames.org/arquivos/Template_SBC/template-latex/}.
+Acesso em: 1 out. 2026.
+\end{thebibliography}
+\end{document}

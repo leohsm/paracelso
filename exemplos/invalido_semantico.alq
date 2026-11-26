@@ -1,0 +1,9 @@
+ritual principal {
+    ingrediente terra ouro = "texto";
+    transmutar prata = 5;
+    essencia terra LIMITE = 10;
+    transmutar LIMITE = 20;
+    oraculo ouro {
+        mostrar("Condição inválida");
+    }
+}

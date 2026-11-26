@@ -1,0 +1,4 @@
+ritual principal {
+    ingrediente terra ouro = 10
+    mostrar(ouro);
+}

@@ -1,0 +1,14 @@
+// Vários erros sintáticos: o modo pânico relata cada um e continua a análise.
+ingrediente terra ouro = 5;
+ingrediente texto nome;             // "texto" não é um tipo da linguagem
+
+ritual principal {
+    ingrediente agua pureza = 0.5
+    ciclo ouro < 10 {               // falta "enquanto"
+        transmutar ouro = ouro + 1;
+    }
+    destilar 3 vezes {
+        pureza = (pureza + 0.1;     // falta ")"
+    }
+    mostrar(ouro, pureza);
+}

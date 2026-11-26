@@ -1,0 +1,36 @@
+# Etapa 1 — Gramática original da Alquimia, escrita de forma "natural".
+# Não é LL(1): as expressões são ambíguas (sem precedência nem associatividade),
+# listas usam recursão à esquerda e algumas regras têm prefixos comuns.
+<programa> ::= <globais> "ritual" "principal" <bloco>
+<globais> ::= <globais> <declaracao> | <vazio>
+<bloco> ::= "{" <comandos> "}"
+<comandos> ::= <comandos> <comando> | <vazio>
+<comando> ::= <declaracao> | <atribuicao> | <condicional>
+            | <enquanto> | <destilar> | <saida> | <bloco>
+
+<declaracao> ::= "ingrediente" <tipo> <variaveis> ";"
+              | "essencia" <tipo> <constantes> ";"
+<tipo> ::= "terra" | "agua" | "eter" | "luz"
+<variaveis> ::= <variavel> | <variaveis> "," <variavel>
+<variavel> ::= IDENTIFICADOR | IDENTIFICADOR "=" <expressao>
+<constantes> ::= <constante> | <constantes> "," <constante>
+<constante> ::= IDENTIFICADOR "=" <expressao>
+<atribuicao> ::= "transmutar" IDENTIFICADOR "=" <expressao> ";"
+              | IDENTIFICADOR "=" <expressao> ";"
+<condicional> ::= "oraculo" <expressao> <bloco>
+               | "oraculo" <expressao> <bloco> "senao" <bloco>
+<enquanto> ::= "ciclo" "enquanto" <expressao> <bloco>
+<destilar> ::= "destilar" <expressao> "vezes" <bloco>
+<saida> ::= "mostrar" "(" <argumentos> ")" ";"
+          | "revelar" "(" <argumentos> ")" ";"
+<argumentos> ::= <expressao> | <argumentos> "," <expressao>
+
+<expressao> ::= <expressao> <op-binario> <expressao>
+             | <op-unario> <expressao>
+             | "(" <expressao> ")"
+             | INTEIRO | REAL | TEXTO | <booleano> | IDENTIFICADOR
+<op-binario> ::= "||" | "&&" | "==" | "!=" | "<" | "<=" | ">" | ">="
+              | "+" | "-" | "*" | "/" | "%"
+<op-unario> ::= "!" | "-" | "+"
+<booleano> ::= "verdadeiro" | "falso" | "ativo" | "inativo"
+<vazio> ::= ""
