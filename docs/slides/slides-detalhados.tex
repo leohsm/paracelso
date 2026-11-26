@@ -1,0 +1,819 @@
+% Slides do 2º trabalho — Paracelso
+% Visual baseado no modelo de apresentação Beamer da UTFPR (capa, cabeçalho e rodapé).
+% Compilar: pdflatex slides.tex (duas vezes, para o total de páginas).
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil,shorthands=off]{babel}
+\usepackage{microtype}
+\DisableLigatures[-]{family=tt*}
+\usepackage{lmodern}
+\usepackage[varqu,scaled=0.92]{zi4}
+\usepackage{fontawesome5}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.misc,shadows.blur,fit,decorations.pathreplacing}
+
+% ---------------------------------------------------------------- cores
+\definecolor{escuro}{HTML}{19242D}
+\definecolor{amarelo}{HTML}{F6C21C}
+\definecolor{ouro}{HTML}{D9A300}
+\definecolor{creme}{HTML}{FFF8E1}
+\definecolor{nevoa}{HTML}{ECEFF4}
+\definecolor{texto}{HTML}{1E1E1E}
+\definecolor{suave}{HTML}{5B6670}
+\definecolor{verde}{HTML}{2E7D5B}
+\definecolor{vermelho}{HTML}{B23A2E}
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{codigo}{HTML}{F7F8FA}
+
+\setbeamercolor{normal text}{fg=texto,bg=white}
+\setbeamercolor{structure}{fg=escuro}
+\setbeamercolor{frametitle}{fg=escuro}
+\setbeamercolor{itemize item}{fg=ouro}
+\setbeamercolor{itemize subitem}{fg=ouro}
+\setbeamercolor{enumerate item}{fg=escuro}
+\setbeamercolor{alerted text}{fg=vermelho}
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamertemplate{itemize item}{\small\raise0.15ex\hbox{\textcolor{ouro}{$\blacktriangleright$}}}
+\setbeamertemplate{itemize subitem}{\scriptsize\raise0.2ex\hbox{\textcolor{ouro}{$\bullet$}}}
+\setbeamertemplate{enumerate item}{\textbf{\insertenumlabel.}}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+
+\newcommand{\autorcurto}{L. H. S. Martins}
+\newcommand{\titulocurto}{Paracelso: LL(1), modo pânico e interface}
+\newcommand{\cabecalho}{Compiladores \textperiodcentered{} Ciência da Computação \textperiodcentered{} UTFPR Medianeira \textperiodcentered{} 2026}
+
+% ---------------------------------------------------------------- cabeçalho e rodapé
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.4mm,dp=1.1mm,leftskip=2mm]{}%
+    \tiny\color{ouro}\cabecalho
+  \end{beamercolorbox}%
+  \vspace{-0.6mm}{\color{amarelo}\rule{0.66\paperwidth}{0.5pt}}%
+}
+\setbeamertemplate{footline}{%
+  {\color{amarelo}\rule{\paperwidth}{0.5pt}}\par\vspace{-0.5mm}%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.2mm,dp=1.4mm]{}%
+    \tiny\color{ouro}%
+    \hfill\insertframenumber\,/\,\inserttotalframenumber\hspace*{5mm}%
+  \end{beamercolorbox}%
+}
+
+% faixa escura com linha amarela no canto superior direito, como no modelo
+\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[escuro] ($(current page.north west)+(0.70\paperwidth,0)$) -- (current page.north east)
+      -- ($(current page.north east)+(0,-7.5mm)$) -- cycle;
+    \fill[nevoa] ($(current page.north west)+(0.66\paperwidth,0)$) -- ($(current page.north west)+(0.70\paperwidth,0)$)
+      -- ($(current page.north east)+(0,-7.5mm)$) -- ($(current page.north east)+(0,-9mm)$) -- cycle;
+    \draw[amarelo,line width=0.6pt] ($(current page.north west)+(0.80\paperwidth,0)$) -- ++(0,-1.6mm)
+      -- ($(current page.north east)+(-4mm,-6.2mm)$) -- ++(-2.2mm,-14mm);
+  \end{tikzpicture}%
+}
+
+\setbeamertemplate{frametitle}{%
+  \vspace*{1.2mm}%
+  {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle}\par
+  \vspace{0.6mm}{\color{amarelo}\rule{14mm}{1.6pt}}%
+  \ifx\insertframesubtitle\empty\else\par\vspace{0.4mm}{\footnotesize\color{suave}\insertframesubtitle}\fi
+}
+
+% ---------------------------------------------------------------- caixas
+\tcbset{
+  caixa/.style={enhanced,colback=creme,colframe=creme,arc=2mm,boxrule=0pt,
+    drop fuzzy shadow=black!45,left=3mm,right=3mm,top=1.5mm,bottom=1.5mm},
+  nota/.style={enhanced,colback=nevoa!70,colframe=amarelo,boxrule=0pt,leftrule=1.6pt,arc=0pt,
+    left=2mm,right=2mm,top=1mm,bottom=1mm,fontupper=\footnotesize},
+  certo/.style={nota,colback=verde!8,colframe=verde},
+}
+
+% ---------------------------------------------------------------- código
+\lstdefinestyle{base}{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codigo},
+  frame=leftline,framerule=1.2pt,rulecolor=\color{amarelo},
+  xleftmargin=2.5mm,framexleftmargin=2mm,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=1mm,belowskip=1mm,
+  upquote=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {â}{{\^a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {ã}{{\~a}}1 {õ}{{\~o}}1
+    {ç}{{\c c}}1 {à}{{\`a}}1 {É}{{\'E}}1
+    {ε}{{$\varepsilon$}}1 {⇒}{{$\Rightarrow$}}2 {α}{{$\alpha$}}1 {β}{{$\beta$}}1
+    {₁}{{$_1$}}1 {₂}{{$_2$}}1 {…}{{\dots}}1
+}
+\lstdefinestyle{js}{style=base,
+  language=Java,morekeywords={const,let,this,throw,return,try,catch,for,if,break,new,class,extends,export},
+  keywordstyle=\color{azul}\bfseries,
+  commentstyle=\color{suave}\itshape,
+  stringstyle=\color{verde},
+}
+\lstdefinestyle{bnf}{style=base,
+  moredelim=[s][\color{azul}]{<}{>},
+  morestring=[b]",stringstyle=\color{verde},
+}
+\lstdefinestyle{alq}{style=base,
+  morekeywords={ingrediente,essencia,ritual,principal,ciclo,enquanto,destilar,vezes,oraculo,senao,transmutar,mostrar,revelar,terra,agua,eter,luz},
+  keywordstyle=\color{azul}\bfseries,
+  morecomment=[l]{//},commentstyle=\color{suave}\itshape,
+  morestring=[b]",stringstyle=\color{verde},
+  numbers=left,numberstyle=\tiny\color{suave},numbersep=2mm,xleftmargin=6mm,framexleftmargin=5mm,
+}
+\lstdefinestyle{rastro}{style=base,basicstyle=\ttfamily\tiny,
+  moredelim=[l][\color{vermelho}]{Erro},
+  moredelim=[l][\color{suave}]{Ignorando},
+  moredelim=[l][\color{verde}\bfseries]{Encontrado},
+  moredelim=[l][\color{azul}\bfseries]{***},
+}
+
+% ---------------------------------------------------------------- utilidades
+\newcommand{\nt}[1]{\textcolor{azul}{\ttfamily<#1>}}
+\newcommand{\tk}[1]{\textcolor{verde}{\ttfamily"#1"}}
+\newcommand{\cod}[1]{{\ttfamily #1}}
+\newcommand{\cartao}[6]{%
+  {\scriptsize\bfseries\color{escuro}#1}\\[-0.3mm]{\tiny\color{suave}#2}\\[1.2mm]
+  {\Huge\bfseries\color{#5}#3}\\[-0.6mm]{\tiny conflitos}\\[1mm]
+  {\tiny\mbox{rec. à esq.: \textbf{#4}}}\\{\tiny\color{suave}#6}}
+
+\newcommand{\divisor}[2]{%
+  {\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{figuras/fundo.png}}
+   \setbeamertemplate{headline}{}\setbeamertemplate{footline}{}
+   \begin{frame}[plain]
+     \vfill
+     \begin{tcolorbox}[caixa,width=0.82\paperwidth,halign=center]
+       {\color{ouro}\bfseries\Large #1}\par\vspace{1mm}
+       {\color{escuro}\bfseries\LARGE #2}
+     \end{tcolorbox}
+     \vfill
+   \end{frame}}%
+}
+
+\title{Paracelso: compilador da linguagem Alquimia}
+\subtitle{Transformação em LL(1), recuperação de erros em modo pânico e interface gráfica}
+\author{Leonardo Herrero S. Martins}
+\date{Novembro de 2026}
+
+\begin{document}
+
+% ================================================================ capa
+{\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{figuras/fundo.png}}
+\setbeamertemplate{footline}{%
+  {\color{amarelo}\rule{\paperwidth}{0.5pt}}\par\vspace{-0.5mm}%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.2mm,dp=1.4mm]{}%
+    \tiny\color{ouro}%
+    \hfill\insertframenumber\,/\,\inserttotalframenumber\hspace*{5mm}%
+  \end{beamercolorbox}}
+\begin{frame}
+  \vspace*{5mm}
+  \begin{tcolorbox}[caixa,width=\textwidth,halign=center,top=2.5mm,bottom=2.5mm]
+    {\color{escuro}\bfseries\LARGE Paracelso: compilador da linguagem Alquimia}\par\vspace{2mm}
+    {\color{escuro}\bfseries\normalsize Transformação em LL(1), recuperação de erros\\ em modo pânico e interface gráfica}
+  \end{tcolorbox}
+  \vspace{4mm}
+  \begin{center}
+    \large Leonardo Herrero S. Martins\,{\small\faUser}
+  \end{center}
+  \vspace{2mm}
+  {\footnotesize
+  \faUniversity\enspace Universidade Tecnológica Federal do Paraná (UTFPR), Medianeira, Paraná, Brasil\par
+  \faGraduationCap\enspace Ciência da Computação \textperiodcentered{} Compiladores \textperiodcentered{} 2\textordmasculine{} trabalho\par
+  \faCalendar[regular]\enspace Novembro de 2026\par}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south east,inner sep=0pt] at ($(current page.south east)+(-6mm,7mm)$)
+      {\includegraphics[height=10mm]{figuras/ensino-publico.png}\hspace{1.5mm}\includegraphics[height=10mm]{figuras/utfpr.png}};
+  \end{tikzpicture}
+\end{frame}}
+
+% ================================================================ roteiro
+\begin{frame}{Roteiro}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \begin{tcolorbox}[nota]
+      \textbf{\color{escuro}1\enspace Transformação em LL(1)}\\
+      FIRST, FOLLOW, conjuntos de seleção e as quatro etapas da gramática
+    \end{tcolorbox}
+    \begin{tcolorbox}[nota]
+      \textbf{\color{escuro}2\enspace Modo pânico}\\
+      Sincronização com FIRST $\cup$ FOLLOW, análoga ao \cod{consumeUntil} visto em aula
+    \end{tcolorbox}
+    \column{0.48\textwidth}
+    \begin{tcolorbox}[nota]
+      \textbf{\color{escuro}3\enspace Interface gráfica}\\
+      Arquivo, código, linhas, tokens, aceitação, mensagens e árvore sintática
+    \end{tcolorbox}
+    \begin{tcolorbox}[nota]
+      \textbf{\color{escuro}4\enspace Pontos extras}\\
+      Realce das linhas com erro e geração de executável (C + gcc)
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ================================================================ visão geral
+\begin{frame}{O compilador Paracelso}
+  \framesubtitle{Linguagem Alquimia, escrito em JavaScript (Node.js), sem bibliotecas externas}
+  \vspace{2mm}
+  \centering
+  \begin{tikzpicture}[
+      etapa/.style={draw=escuro,fill=white,rounded corners=1.5pt,minimum height=11mm,text width=19mm,
+        align=center,font=\scriptsize,blur shadow={shadow blur steps=4,shadow xshift=0.4mm,shadow yshift=-0.4mm}},
+      foco/.style={etapa,fill=creme,draw=ouro,line width=0.8pt},
+      seta/.style={-{Stealth[length=2mm]},escuro,line width=0.6pt},
+      rot/.style={font=\tiny\itshape,text=suave,above=0.5mm}]
+    \node[etapa] (f) {\textbf{Código-fonte}\\\cod{.alq}};
+    \node[etapa,right=9mm of f] (l) {\textbf{Léxico}\\\cod{lexer.js}};
+    \node[foco,right=9mm of l] (s) {\textbf{Sintático LL(1)}\\\cod{parser.js}};
+    \node[etapa,right=9mm of s] (m) {\textbf{Semântico}\\\cod{semantico.js}};
+    \node[etapa,right=9mm of m] (g) {\textbf{Geração}\\JS e C (+ gcc)};
+    \draw[seta] (f) -- node[rot]{texto} (l);
+    \draw[seta] (l) -- node[rot]{tokens} (s);
+    \draw[seta] (s) -- node[rot]{AST} (m);
+    \draw[seta] (m) -- node[rot]{tipos} (g);
+    \node[below=1.5mm of s,font=\tiny,text=ouro,align=center] {árvore de derivação + modo pânico};
+  \end{tikzpicture}\par\vspace{2mm}
+  {\scriptsize\color{suave}Os mesmos módulos de \cod{src/} atendem a linha de comando e a interface (\cod{gui/}).}
+  \vspace{5mm}
+  \begin{columns}[T]
+    \column{0.48\textwidth}\footnotesize
+    \begin{itemize}
+      \item 4 tipos: \tk{terra}, \tk{agua}, \tk{eter}, \tk{luz}
+      \item 2 laços (\tk{ciclo enquanto}, \tk{destilar}) e condicional (\tk{oraculo}/\tk{senao})
+    \end{itemize}
+    \column{0.48\textwidth}\footnotesize
+    \begin{itemize}
+      \item Parser descendente recursivo: \textbf{um método por não terminal}
+      \item 84 testes automatizados (\cod{node --test})
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ================================================================ parte 1
+\divisor{Parte 1}{Transformação da gramática em LL(1)}
+
+\begin{frame}{O que é uma gramática LL(1)}
+  \begin{columns}[T]
+    \column{0.44\textwidth}\small
+    \begin{itemize}
+      \item \textbf{L}: lê a entrada da esquerda para a direita
+      \item \textbf{L}: constrói a derivação mais à esquerda
+      \item \textbf{1}: decide a produção olhando \textbf{um único token}
+    \end{itemize}
+    \vspace{2mm}
+    \begin{tcolorbox}[nota]
+      \textbf{Condição:} para cada não terminal $A$, os conjuntos de seleção das produções de $A$ são \textbf{disjuntos}.\\[0.5mm]
+      Equivale a: nenhuma célula da tabela preditiva $M[A,a]$ tem mais de uma produção.
+    \end{tcolorbox}
+    \column{0.53\textwidth}
+    \begin{tcolorbox}[caixa,fontupper=\footnotesize]
+      \textbf{\color{escuro}Conjunto de seleção}\par\vspace{1mm}
+      \textsf{SEL}$(A \to \alpha) =$\par\vspace{1mm}
+      {\setlength{\tabcolsep}{1mm}\begin{tabular}{@{\hspace{2mm}}l@{\hspace{3mm}}l}
+        FIRST($\alpha$) & se $\alpha \not\Rightarrow^{*} \varepsilon$\\[0.8mm]
+        (FIRST($\alpha$) $-$ $\{\varepsilon\}$) $\cup$ FOLLOW($A$) & se $\alpha \Rightarrow^{*} \varepsilon$
+      \end{tabular}}\par\vspace{2mm}
+      {\scriptsize
+      \textbf{FIRST($\alpha$)}: terminais que podem iniciar $\alpha$\\
+      \textbf{FOLLOW($A$)}: terminais que podem vir logo depois de $A$}
+    \end{tcolorbox}
+    \vspace{1mm}
+    {\scriptsize\color{suave}\cod{src/ll1.js} calcula FIRST, FOLLOW, seleção, tabela, conflitos e recursão à esquerda de qualquer \cod{.bnf}.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Quatro etapas até a gramática LL(1)}
+  \framesubtitle{Cada etapa é um arquivo \cod{.bnf} verificado por \cod{node src/cli.js <arquivo> --ll1}}
+  \centering
+  \begin{tikzpicture}[
+      et/.style={draw=escuro,fill=white,rounded corners=1.5pt,text width=22mm,minimum height=24mm,align=center,
+        blur shadow={shadow blur steps=4,shadow xshift=0.4mm,shadow yshift=-0.4mm}},
+      seta/.style={-{Stealth[length=2mm]},escuro,line width=0.6pt},
+      tr/.style={font=\tiny,text=ouro,align=center,text width=13mm,above=0.5mm}]
+    \node[et] (a) {\cartao{Etapa 1}{original}{14}{6 NT}{vermelho}{64 produções}};
+    \node[et,right=14mm of a] (b) {\cartao{Etapa 2}{precedência}{13}{11 NT}{vermelho}{75 produções}};
+    \node[et,right=14mm of b] (c) {\cartao{Etapa 3}{sem recursão}{2}{0 NT}{ouro}{84 produções}};
+    \node[et,right=14mm of c,draw=verde,line width=0.9pt,fill=verde!5] (d) {\cartao{Etapa 4}{fatorada}{0}{0 NT}{verde}{87 produções}};
+    \draw[seta] (a) -- node[tr]{remove a ambiguidade} (b);
+    \draw[seta] (b) -- node[tr]{remove a recursão} (c);
+    \draw[seta] (c) -- node[tr]{fatora prefixos} (d);
+    \node[below=1.5mm of d,font=\scriptsize\bfseries,text=verde] {\faCheck\ LL(1)};
+  \end{tikzpicture}
+  \vspace{1mm}
+  \begin{tcolorbox}[nota]
+    A etapa 2 \textbf{aumenta} a recursão à esquerda de propósito: é ela que expressa a precedência e a associatividade; a etapa 3 a remove.
+  \end{tcolorbox}
+\end{frame}
+
+\begin{frame}[fragile]{Etapa 1: a gramática "natural"}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+\begin{lstlisting}[style=bnf]
+<expressao> ::= <expressao> <op-binario> <expressao>
+             | <op-unario> <expressao>
+             | "(" <expressao> ")"
+             | INTEIRO | REAL | TEXTO | IDENTIFICADOR …
+<comandos>  ::= <comandos> <comando> | ε
+<variaveis> ::= <variavel> | <variaveis> "," <variavel>
+<variavel>  ::= IDENTIFICADOR
+             | IDENTIFICADOR "=" <expressao>
+<condicional> ::= "oraculo" <expressao> <bloco>
+     | "oraculo" <expressao> <bloco> "senao" <bloco>
+\end{lstlisting}
+    \column{0.42\textwidth}\footnotesize
+    \textbf{\color{escuro}Três obstáculos ao LL(1):}
+    \begin{enumerate}
+      \item \textbf{Ambiguidade}: \cod{1 + 2 * 3} tem duas árvores (sem precedência nem associatividade)
+      \item \textbf{Recursão à esquerda}: \cod{comandos()} chamaria a si mesmo sem consumir token \(\Rightarrow\) laço infinito
+      \item \textbf{Prefixos comuns}: \nt{variavel} e \nt{condicional} têm alternativas com o mesmo início
+    \end{enumerate}
+    \vspace{1mm}
+    {\scriptsize\color{vermelho}\faTimes\ 14 conflitos; recursão à esquerda em 6 não terminais}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Etapa 2: precedência e associatividade}
+  \framesubtitle{Um não terminal por nível de precedência elimina a ambiguidade}
+  \begin{columns}[T]
+    \column{0.46\textwidth}
+    \centering\footnotesize
+    \renewcommand{\arraystretch}{1.12}
+    \begin{tabular}{c>{\ttfamily}l>{\ttfamily\color{azul}}l}
+      \toprule
+      \textbf{Nível} & \textsf{\textbf{Operadores}} & \textsf{\textbf{\color{texto}Não terminal}} \\
+      \midrule
+      1 & || & <ou> \\
+      2 & \&\& & <e> \\
+      3 & == != & <igualdade> \\
+      4 & < <= > >= & <relacao> \\
+      5 & + - & <soma> \\
+      6 & * / \% & <produto> \\
+      7 & ! - + \textsf{\scriptsize(unários)} & <unaria> \\
+      \bottomrule
+    \end{tabular}\\[1mm]
+    {\tiny\color{suave}do menor para o maior nível de precedência}
+    \column{0.50\textwidth}\footnotesize
+    \begin{itemize}
+      \item Quanto mais fundo na gramática, maior a precedência: \cod{*} é reduzido antes de \cod{+}
+      \item A associatividade à esquerda vem da recursão à esquerda:\\[0.5mm]
+        {\scriptsize\nt{soma} \cod{::=} \nt{soma} \nt{op-soma} \nt{produto} \cod{|} \nt{produto}}
+    \end{itemize}
+    \vspace{1mm}
+    \begin{tcolorbox}[nota]
+      Resultado: \nt{expressao} deixa de ter conflito, mas a recursão à esquerda passa a 11 não terminais (13 conflitos).
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Etapa 3: eliminação da recursão à esquerda}
+  \begin{columns}[T]
+    \column{0.40\textwidth}
+    \begin{tcolorbox}[caixa,fontupper=\small,halign=center]
+      \textbf{\color{escuro}Regra}\par\vspace{1mm}
+      $A \to A\,\alpha \mid \beta$\par\vspace{1mm}
+      {\color{ouro}$\Downarrow$}\par\vspace{1mm}
+      $A \to \beta\,A'$\\
+      $A' \to \alpha\,A' \mid \varepsilon$
+    \end{tcolorbox}
+    \vspace{1mm}
+    {\scriptsize Aplicada a \nt{comandos}, \nt{variaveis}, \nt{globais}, \nt{constantes}, \nt{argumentos} e a todos os níveis de expressão.}
+    \column{0.56\textwidth}
+\begin{lstlisting}[style=bnf]
+<soma> ::= <soma> <op-soma> <produto> | <produto>
+⇒ <soma>       ::= <produto> <resto-soma>
+  <resto-soma> ::= <op-soma> <produto> <resto-soma> | ε
+
+<variaveis> ::= <variavel> | <variaveis> "," <variavel>
+⇒ <variaveis>      ::= <variavel> <mais-variaveis>
+  <mais-variaveis> ::= "," <variavel> <mais-variaveis> | ε
+\end{lstlisting}
+    \begin{tcolorbox}[nota]
+      A recursão vira à direita, mas o parser monta a AST com \textbf{associatividade à esquerda}: \cod{10 - 3 - 2} vale \cod{5}.
+    \end{tcolorbox}
+    {\scriptsize\color{ouro}Restam 2 conflitos FIRST/FIRST: \nt{variavel} e \nt{condicional}.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Etapa 4: fatoração à esquerda}
+  \begin{columns}[T]
+    \column{0.40\textwidth}
+    \begin{tcolorbox}[caixa,fontupper=\small,halign=center]
+      \textbf{\color{escuro}Regra}\par\vspace{1mm}
+      $A \to \alpha\,\beta_1 \mid \alpha\,\beta_2$\par\vspace{1mm}
+      {\color{ouro}$\Downarrow$}\par\vspace{1mm}
+      $A \to \alpha\,A'$\\
+      $A' \to \beta_1 \mid \beta_2$
+    \end{tcolorbox}
+    \vspace{1mm}
+    \begin{tcolorbox}[certo]
+      \faCheck\ \cod{docs/gramatica.bnf} é \textbf{LL(1)}: 87 produções, 44 não terminais, nenhum conflito e nenhuma recursão à esquerda.
+    \end{tcolorbox}
+    \column{0.56\textwidth}
+\begin{lstlisting}[style=bnf]
+<variavel> ::= IDENTIFICADOR
+            | IDENTIFICADOR "=" <expressao>
+⇒ <variavel>      ::= IDENTIFICADOR <inicializacao>
+  <inicializacao> ::= "=" <expressao> | ε
+
+<condicional> ::= "oraculo" <expressao> <bloco>
+     | "oraculo" <expressao> <bloco> "senao" <bloco>
+⇒ <condicional> ::= "oraculo" <expressao> <bloco>
+                    <alternativa>
+  <alternativa> ::= "senao" <bloco> | ε
+\end{lstlisting}
+    {\scriptsize\color{suave}Simplificações extras: \nt{verbo-saida} e \nt{prefixo-atribuicao} evitam repetir regras.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Conjuntos de seleção na gramática final}
+  \framesubtitle{O token atual decide a produção sem ambiguidade}
+  \vspace{1mm}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabularx}{\textwidth}{>{\ttfamily\color{azul}}l>{\raggedright\arraybackslash}X}
+    \toprule
+    \textsf{\textbf{\color{texto}Produção}} & \textbf{Seleção} \\
+    \midrule
+    <comandos> \color{texto}::= <comando> <comandos> & \tk{ingrediente} \tk{essencia} \tk{transmutar} \cod{IDENTIFICADOR} \tk{oraculo} \tk{ciclo} \tk{destilar} \tk{mostrar} \tk{revelar} \tk{\{} \\
+    <comandos> \color{texto}::= $\varepsilon$ & FOLLOW(\nt{comandos}) = \{\,\tk{\}}\,\} \\
+    \midrule
+    <inicializacao> \color{texto}::= "=" <expressao> & \{\,\tk{=}\,\} \\
+    <inicializacao> \color{texto}::= $\varepsilon$ & FOLLOW(\nt{inicializacao}) = \{\,\tk{,} \tk{;}\,\} \\
+    \midrule
+    <alternativa> \color{texto}::= "senao" <bloco> & \{\,\tk{senao}\,\} \\
+    <alternativa> \color{texto}::= $\varepsilon$ & FOLLOW(\nt{alternativa}), que não contém \tk{senao} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2mm}
+  \begin{tcolorbox}[nota]
+    Na interface, a aba \textbf{Gramática LL(1)} mostra, para cada etapa, as produções com seus conjuntos de seleção, FIRST, FOLLOW, a tabela preditiva e os conflitos.
+  \end{tcolorbox}
+\end{frame}
+
+\begin{frame}[fragile]{Da gramática ao código}
+  \framesubtitle{Parser descendente recursivo: um método por não terminal (\cod{src/parser.js})}
+  \begin{columns}[T]
+    \column{0.58\textwidth}
+\begin{lstlisting}[style=js,basicstyle=\ttfamily\tiny]
+// <comando> ::= <declaracao> | <atribuicao> | ...
+comando(pai) {
+  const no = this.abrir('comando', pai);
+  try {
+    const t = this.atual().tipo;
+    if (Primeiro.declaracao.contem(t)) return this.declaracao(no);
+    if (Primeiro.atribuicao.contem(t)) return this.atribuicao(no);
+    if (Primeiro.condicional.contem(t)) return this.condicional(no);
+    ...
+    return this.bloco(no);
+  } catch (e) {
+    this.consumirAte(Sincronizacao.comando, e, '<comando>', no);
+  }
+}
+// <inicializacao> ::= "=" <expressao> | ε
+inicializacao(pai) {
+  const no = this.abrir('inicializacao', pai);
+  if (!this.esta('=')) { this.vazio(no); return null; }
+  this.casar(no, '=');
+  return this.expressao(no);
+}
+\end{lstlisting}
+    \column{0.39\textwidth}\footnotesize
+    \begin{itemize}
+      \item Os conjuntos \cod{Primeiro} e \cod{Seguinte} são \textbf{calculados da própria gramática}, não escritos à mão
+      \item \cod{casar} consome o token esperado ou lança o erro
+      \item Produção $\varepsilon$: nó vazio na árvore de derivação
+    \end{itemize}
+    \begin{tcolorbox}[nota]
+      Um teste confere que cada nó interno da árvore de derivação corresponde a uma produção de \cod{gramatica.bnf}.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ================================================================ parte 2
+\divisor{Parte 2}{Recuperação de erros em modo pânico}
+
+\begin{frame}{A ideia do modo pânico}
+  \begin{columns}[T]
+    \column{0.44\textwidth}\small
+    Ao encontrar um erro, o parser:
+    \begin{enumerate}
+      \item \textbf{relata} o erro (token encontrado e esperado)
+      \item \textbf{descarta} tokens até achar um do conjunto de sincronização
+      \item \textbf{continua} a análise a partir dele
+    \end{enumerate}
+    \vspace{1mm}
+    \begin{tcolorbox}[nota]
+      \textbf{Conjunto de sincronização de $A$} = FIRST($A$) $\cup$ FOLLOW($A$): recomeça numa nova ocorrência de $A$ ou no que vem depois dela.
+    \end{tcolorbox}
+    \column{0.53\textwidth}
+    \centering
+    {\scriptsize\color{suave}Linha 7 de \cod{invalido\_panico.alq}: falta \tk{enquanto}}\par\vspace{2mm}
+    \begin{tikzpicture}[
+        tok/.style={draw=escuro,fill=white,rounded corners=1pt,minimum height=6.5mm,minimum width=8mm,font=\ttfamily\scriptsize},
+        desc/.style={tok,draw=suave!60,text=suave,fill=nevoa},
+        sinc/.style={tok,draw=verde,fill=verde!10,line width=0.9pt},
+        err/.style={tok,draw=vermelho,line width=0.9pt}]
+      \node[tok] (t1) {ciclo};
+      \node[err,right=1.5mm of t1] (t2) {ouro};
+      \node[desc,right=1.5mm of t2] (t3) {<};
+      \node[desc,right=1.5mm of t3] (t4) {10};
+      \node[sinc,right=1.5mm of t4] (t5) {\{};
+      \node[tok,right=1.5mm of t5] (t6) {transmutar};
+      \draw[suave,line width=0.7pt] (t2.west) -- (t2.east) (t3.west) -- (t3.east) (t4.west) -- (t4.east);
+      \draw[{Stealth[length=1.6mm]}-,vermelho] (t2.north) -- ++(0,6mm) node[above,font=\tiny,align=center]{erro: esperado \tk{enquanto}};
+      \draw[decorate,decoration={brace,mirror,amplitude=1.5mm},suave] ([yshift=-1.5mm]t2.south west) -- ([yshift=-1.5mm]t4.south east)
+        node[midway,below=2mm,font=\tiny,text=suave]{descartados};
+      \draw[{Stealth[length=1.6mm]}-,verde] (t5.north) -- ++(0,6mm) node[above,font=\tiny,align=center,text=verde]{$\in$ FIRST(\nt{comando})\\sincroniza};
+      \node[below=7mm of t6,font=\tiny,text=suave,align=center] {o bloco \cod{\{ ... \}} é\\analisado normalmente};
+    \end{tikzpicture}
+    \vspace{2mm}
+    \begin{tcolorbox}[certo]
+      Um erro não interrompe a análise: o programa todo é verificado, sem mensagens em cascata.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Analogia com o código de referência da disciplina}
+  \framesubtitle{\cod{CompiladorCBola} (JavaCC) $\times$ Paracelso (\cod{src/recuperacao.js}, \cod{src/parser.js})}
+  \vspace{1mm}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{>{\ttfamily}l>{\raggedright\arraybackslash}X}
+    \toprule
+    \textsf{\textbf{Referência (JavaCC)}} & \textbf{Paracelso} \\
+    \midrule
+    RecoverySet extends HashSet & \cod{ConjuntoRecuperacao extends Set} (\cod{contem}, \cod{uniao}, \cod{remover}) \\
+    First.comando, ... & \cod{Primeiro.comando}, \cod{Seguinte.comando}, ... \textbf{calculados da gramática} \\
+    consumeUntil(g, e, met) & \cod{consumirAte(g, erro, metodo, no)} \\
+    ParseEOFException & \cod{ErroFimDeArquivo} \\
+    lastError & \cod{ultimoErro}: não repete erro no mesmo token \\
+    *** met *** \textsf{/} Ignorando ... & Mesmas mensagens na aba \textbf{Modo pânico} e em \cod{--panico} \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\begin{frame}[fragile]{O algoritmo: \texttt{consumirAte}}
+  \begin{columns}[T]
+    \column{0.60\textwidth}
+\begin{lstlisting}[style=js]
+consumirAte(g, erro, metodo, no) {
+  let eof = false;
+  for (;;) {
+    const t = this.atual();
+    if (g.contem(t.tipo) && this.podeSincronizar(t))
+      break;                        // token de sincronização
+    if (t.tipo === 'EOF') { eof = true; break; }
+    this.descartados.push(t);       // ignorando o token
+    this.pos++;
+    if (t.tipo === ';') break;      // ";" fecha o comando
+  }
+  const tok = this.atual();
+  if (tok !== this.ultimoErro) {    // como lastError
+    this.erros.push(erro);
+    this.ultimoErro = tok;
+  }
+  if (eof) throw new ErroFimDeArquivo();
+}
+\end{lstlisting}
+    \column{0.37\textwidth}\footnotesize
+    \begin{itemize}
+      \item \textbf{Para} em um token de \cod{g}
+      \item \textbf{Descarta} os demais (riscados no editor, nós tracejados na árvore)
+      \item \textbf{Fim de arquivo}: lança \cod{ErroFimDeArquivo}, que encerra a análise
+      \item \textbf{Mesmo ponto}: o erro não é relatado duas vezes
+    \end{itemize}
+    \vspace{1mm}
+    {\tiny\color{suave}Trecho simplificado: o código completo também registra o rastro e o nó ERRO da árvore.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Onde os erros são capturados}
+  \framesubtitle{Regra geral: sincronizar em FIRST($A$) $\cup$ FOLLOW($A$)}
+  \vspace{1mm}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabularx}{\textwidth}{l>{\raggedright\arraybackslash}X}
+    \toprule
+    \textbf{Ponto de captura} & \textbf{Conjunto de sincronização} \\
+    \midrule
+    \nt{globais} & FIRST(\nt{declaracao}) $\cup$ FOLLOW(\nt{globais}) = \tk{ingrediente} \tk{essencia} \tk{ritual} \\
+    cabeçalho \tk{ritual principal} & FIRST(\nt{bloco}) = \tk{\{} \\
+    fim do \nt{programa} & FOLLOW(\nt{programa}) = fim do arquivo \\
+    \nt{declaracao} & FIRST $\cup$ FOLLOW de \nt{declaracao} \\
+    \nt{comandos} & FIRST(\nt{comando}) $\cup$ FOLLOW(\nt{comandos}) \\
+    \nt{comando} & FIRST $\cup$ FOLLOW de \nt{comando} (inclui \tk{\}}) \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2mm}
+  \begin{tcolorbox}[nota]
+    Erros dentro de expressões \textbf{sobem} até o comando que as contém, que então sincroniza. Assim, um único erro gera uma única mensagem.
+  \end{tcolorbox}
+\end{frame}
+
+\begin{frame}{Ajustes para a linguagem Alquimia}
+  \vspace{2mm}
+  \begin{columns}[T]
+    \column{0.32\textwidth}
+    \begin{tcolorbox}[caixa,height=40mm,fontupper=\footnotesize]
+      {\color{ouro}\Large\bfseries 1}\par
+      \textbf{\color{escuro}O \tk{;} encerra o comando com erro}\par\vspace{1mm}
+      Ele é consumido e a análise recomeça no comando seguinte. Sem isso, o \tk{;} sobraria e geraria um segundo erro.
+    \end{tcolorbox}
+    \column{0.32\textwidth}
+    \begin{tcolorbox}[caixa,height=40mm,fontupper=\footnotesize]
+      {\color{ouro}\Large\bfseries 2}\par
+      \textbf{\color{escuro}Identificador só sincroniza antes de \tk{=}}\par\vspace{1mm}
+      No ponto de um erro, ele costuma ser um tipo ou nome escrito errado. \cod{ingrediente texto a;} gera \textbf{um} erro, e não três.
+    \end{tcolorbox}
+    \column{0.32\textwidth}
+    \begin{tcolorbox}[caixa,height=40mm,fontupper=\footnotesize]
+      {\color{ouro}\Large\bfseries 3}\par
+      \textbf{\color{escuro}Mesmo ponto, um só erro}\par\vspace{1mm}
+      Como o \cod{lastError} da referência: se a sincronização para no mesmo token do erro anterior, o novo erro não é relatado.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Exemplo: quatro erros, quatro mensagens}
+  \begin{columns}[T]
+    \column{0.50\textwidth}
+\begin{lstlisting}[style=alq,basicstyle=\ttfamily\tiny]
+// Vários erros sintáticos
+ingrediente terra ouro = 5;
+ingrediente texto nome;   // "texto" não é tipo
+
+ritual principal {
+    ingrediente agua pureza = 0.5
+    ciclo ouro < 10 {      // falta "enquanto"
+        transmutar ouro = ouro + 1;
+    }
+    destilar 3 vezes {
+        pureza = (pureza + 0.1;  // falta ")"
+    }
+    mostrar(ouro, pureza);
+}
+\end{lstlisting}
+    \column{0.47\textwidth}\scriptsize
+    \textbf{\color{escuro}Mensagens} {\color{suave}(\cod{exemplos/invalido\_panico.alq})}\par\vspace{1mm}
+    \begin{tcolorbox}[nota,fontupper=\tiny,colframe=vermelho]
+      \textbf{3:13} encontrado \tk{texto} (identificador); esperado tipo \tk{terra}, \tk{agua}, \tk{eter} ou \tk{luz}.
+    \end{tcolorbox}
+    \begin{tcolorbox}[nota,fontupper=\tiny,colframe=vermelho]
+      \textbf{7:5} encontrado \tk{ciclo} (palavra reservada); esperado \tk{;}.
+    \end{tcolorbox}
+    \begin{tcolorbox}[nota,fontupper=\tiny,colframe=vermelho]
+      \textbf{7:11} encontrado \tk{ouro} (identificador); esperado \tk{enquanto}.
+    \end{tcolorbox}
+    \begin{tcolorbox}[nota,fontupper=\tiny,colframe=vermelho]
+      \textbf{11:31} encontrado \tk{;} (delimitador); esperado \tk{)}.
+    \end{tcolorbox}
+    {\tiny\color{suave}Nenhum erro em cascata: 7 tokens descartados ao todo.}
+  \end{columns}
+\end{frame}
+
+\begin{frame}[fragile]{Rastro da sincronização}
+  \framesubtitle{Aba \textbf{Modo pânico} da interface e \cod{node src/cli.js exemplos/invalido\_panico.alq --panico}}
+\begin{lstlisting}[style=rastro]
+*** <declaracao> ***
+     Conjunto de sincronização: "ingrediente" "essencia" "ritual" "{" "oraculo" "ciclo" "destilar" "transmutar" IDENTIFICADOR ... "}"
+     Ignorando o token: "texto" (identificador)
+     Ignorando o token: "nome" (identificador)
+     Ignorando o token: ";" (delimitador)
+     ";" encerra o comando com erro; a análise recomeça no comando seguinte.
+     Erro sintático na linha 3, coluna 13: encontrado "texto" (identificador); esperado tipo "terra", "agua", "eter" ou "luz".
+*** <declaracao> ***
+     Encontrado token de sincronização: "ciclo" (palavra reservada)
+     Erro sintático na linha 7, coluna 5: encontrado "ciclo" (palavra reservada); esperado ";".
+*** <comando> ***
+     Ignorando o token: "ouro" (identificador)
+     Ignorando o token: "<" (operador)
+     Ignorando o token: "10" (número inteiro)
+     Encontrado token de sincronização: "{" (delimitador)
+     Erro sintático na linha 7, coluna 11: encontrado "ouro" (identificador); esperado "enquanto".
+\end{lstlisting}
+  \begin{tcolorbox}[nota]
+    No erro 1, \tk{texto} e \tk{nome} são identificadores, mas não vêm antes de \tk{=}: são descartados (ajuste 2) até o \tk{;} (ajuste 1).
+  \end{tcolorbox}
+\end{frame}
+
+% ================================================================ parte 3
+\divisor{Parte 3}{Interface gráfica}
+
+\begin{frame}{Requisitos do enunciado na interface}
+  \framesubtitle{\cod{node src/servidor.js} abre \cod{http://127.0.0.1:5173/}; HTML, CSS e JavaScript sem framework}
+  \centering\footnotesize
+  \renewcommand{\arraystretch}{1.22}
+  \begin{tabularx}{\textwidth}{>{\bfseries}l>{\raggedright\arraybackslash}X}
+    \toprule
+    Requisito & \textbf{Onde aparece} \\
+    \midrule
+    Leitura de arquivos & Abrir, Salvar, Salvar como, arrastar e soltar, menu Exemplos \\
+    Código sendo elaborado & Editor com números de linha, realce de sintaxe e recuo automático \\
+    Contagem de linhas & Rodapé: linhas, caracteres, tokens, erros e posição do cursor \\
+    Tokens reconhecidos & Aba Tokens: lexema, categoria, tipo, linha e coluna \\
+    Aceitação ou não & Barra de fases (léxico, sintático, semântico) e frase de estado \\
+    Mensagens de erro & Aba Mensagens (clique leva ao erro) e aba Modo pânico \\
+    Árvore sintática & Árvore de derivação LL(1), com nós ERRO, ou AST; zoom e nós recolhíveis \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{1mm}
+  \begin{tcolorbox}[nota]
+    A compilação roda a cada tecla, com os mesmos módulos de \cod{src/} usados pela linha de comando.
+  \end{tcolorbox}
+\end{frame}
+
+\begin{frame}{Programa aceito}
+  \framesubtitle{\cod{valido.alq}: fases acesas e aba Gramática LL(1) na etapa 4}
+  \centering
+  \includegraphics[height=0.74\textheight,keepaspectratio]{figuras/tela-ll1.png}
+\end{frame}
+
+\begin{frame}{Programa rejeitado}
+  \framesubtitle{\cod{invalido\_panico.alq}: linhas destacadas, tokens riscados, rastro e árvore com nós ERRO}
+  \centering
+  \includegraphics[height=0.74\textheight,keepaspectratio]{figuras/tela-panico.png}
+\end{frame}
+
+% ================================================================ extras
+\begin{frame}{Pontos extras}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \begin{tcolorbox}[caixa,height=52mm,fontupper=\footnotesize]
+      \textbf{\color{escuro}\faHighlighter\enspace Realce das linhas com erro}\par\vspace{1mm}
+      \begin{itemize}
+        \item Fundo e número da linha destacados
+        \item Sublinhado ondulado no token do erro sintático
+        \item Tokens descartados pelo modo pânico \textbf{riscados}
+        \item Marcador no fim da linha em que falta um símbolo (\tk{;} esquecido)
+        \item Mensagem ao passar o mouse sobre o número da linha
+      \end{itemize}
+    \end{tcolorbox}
+    \column{0.48\textwidth}
+    \begin{tcolorbox}[caixa,height=52mm,fontupper=\footnotesize]
+      \textbf{\color{escuro}\faCogs\enspace Código executável}\par\vspace{2mm}
+      \centering
+      \begin{tikzpicture}[b/.style={draw=escuro,fill=white,rounded corners=1pt,font=\tiny\ttfamily,minimum height=5mm,inner sep=1.2mm},
+          s/.style={-{Stealth[length=1.5mm]},escuro}]
+        \node[b] (a) {.alq};
+        \node[b,right=12mm of a] (c) {.c};
+        \node[b,right=12mm of c] (e) {.exe};
+        \draw[s] (a) -- node[above,font=\tiny\sffamily,text=suave]{tradução} (c);
+        \draw[s] (c) -- node[above,font=\tiny\sffamily,text=suave]{gcc} (e);
+      \end{tikzpicture}\par\vspace{1mm}
+      \raggedright
+      \begin{itemize}
+        \item \cod{src/gerador\_c.js} gera C99; \cod{gcc -std=c99 -O2}
+        \item Botão \textbf{Gerar executável} ou \cod{--executavel}
+        \item Saída idêntica à do JavaScript gerado, inclusive na formatação de reais (verificado em 13 programas)
+      \end{itemize}
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Roteiro da demonstração}
+  \begin{columns}[T]
+    \column{0.54\textwidth}\small
+    \begin{enumerate}
+      \setlength{\itemsep}{1.2mm}
+      \item \cod{valido.alq}: fases, tokens, árvore de derivação e AST
+      \item \textbf{Executar} e \textbf{Gerar executável}; aba Código gerado \textrightarrow{} C
+      \item \cod{invalido\_panico.alq}: linhas destacadas, mensagens, rastro e nós ERRO
+      \item Apagar um \tk{;} ao vivo e ver a atualização imediata
+      \item Aba Gramática LL(1): etapas 1 \textrightarrow{} 4, conflitos desaparecendo
+    \end{enumerate}
+    \column{0.43\textwidth}
+    \begin{tcolorbox}[caixa,fontupper=\scriptsize]
+      \textbf{\color{escuro}Linha de comando}\par\vspace{1mm}
+      \ttfamily
+      node src/cli.js arq.alq\\
+      node src/cli.js arq.alq --panico\\
+      node src/cli.js --ll1\\
+      node src/cli.js arq.alq --executavel prog\\
+      node --test
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Considerações finais}
+  \begin{columns}[T]
+    \column{0.60\textwidth}\small
+    \begin{itemize}
+      \setlength{\itemsep}{1.5mm}
+      \item A gramática foi levada a LL(1) em quatro etapas, \textbf{verificadas por ferramenta}: de 14 conflitos para nenhum
+      \item O modo pânico segue o modelo da disciplina, com conjuntos FIRST $\cup$ FOLLOW \textbf{calculados da gramática}
+      \item A interface reúne todos os requisitos e os extras, sem dependências externas
+    \end{itemize}
+    \column{0.36\textwidth}
+    \vspace{6mm}
+    \begin{tcolorbox}[caixa,halign=center]
+      {\color{escuro}\bfseries\Large Obrigado!}\par\vspace{1mm}
+      {\footnotesize Perguntas?}
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+\end{document}

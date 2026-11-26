@@ -6,3 +6,9 @@ docs/*.aux
 docs/*.log
 docs/*.out
 docs/*.synctex.gz
+docs/slides/*.aux
+docs/slides/*.nav
+docs/slides/*.out
+docs/slides/*.snm
+docs/slides/*.toc
+docs/slides/*.vrb

@@ -1,0 +1,533 @@
+% Slides do 2º trabalho — Paracelso (versão curta, para apresentar)
+% Visual baseado no modelo de apresentação Beamer da UTFPR (capa, cabeçalho e rodapé).
+% O que falar em cada slide está em roteiro-fala.md.
+% Compilar: pdflatex slides.tex (duas vezes, para o total de páginas).
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil,shorthands=off]{babel}
+\usepackage{microtype}
+\DisableLigatures[-]{family=tt*}
+\usepackage{lmodern}
+\usepackage[varqu,scaled=0.92]{zi4}
+\usepackage{fontawesome5}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shadows.blur,decorations.pathreplacing}
+
+% ---------------------------------------------------------------- cores
+\definecolor{escuro}{HTML}{19242D}
+\definecolor{amarelo}{HTML}{F6C21C}
+\definecolor{ouro}{HTML}{D9A300}
+\definecolor{creme}{HTML}{FFF8E1}
+\definecolor{nevoa}{HTML}{ECEFF4}
+\definecolor{texto}{HTML}{1E1E1E}
+\definecolor{suave}{HTML}{5B6670}
+\definecolor{verde}{HTML}{2E7D5B}
+\definecolor{vermelho}{HTML}{B23A2E}
+\definecolor{azul}{HTML}{1F4E79}
+\definecolor{codigo}{HTML}{F7F8FA}
+
+\setbeamercolor{normal text}{fg=texto,bg=white}
+\setbeamercolor{structure}{fg=escuro}
+\setbeamercolor{frametitle}{fg=escuro}
+\setbeamercolor{itemize item}{fg=ouro}
+\setbeamercolor{enumerate item}{fg=escuro}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamertemplate{itemize item}{\small\raise0.15ex\hbox{\textcolor{ouro}{$\blacktriangleright$}}}
+\setbeamertemplate{enumerate item}{\textbf{\insertenumlabel.}}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+
+\newcommand{\cabecalho}{Compiladores \textperiodcentered{} Ciência da Computação \textperiodcentered{} UTFPR Medianeira \textperiodcentered{} 2026}
+
+% ---------------------------------------------------------------- cabeçalho e rodapé
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.4mm,dp=1.1mm,leftskip=2mm]{}%
+    \tiny\color{ouro}\cabecalho
+  \end{beamercolorbox}%
+  \vspace{-0.6mm}{\color{amarelo}\rule{0.66\paperwidth}{0.5pt}}%
+}
+\setbeamertemplate{footline}{%
+  {\color{amarelo}\rule{\paperwidth}{0.5pt}}\par\vspace{-0.5mm}%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.2mm,dp=1.4mm]{}%
+    \tiny\color{ouro}%
+    \hfill\insertframenumber\,/\,\inserttotalframenumber\hspace*{5mm}%
+  \end{beamercolorbox}%
+}
+
+% faixa escura com linha amarela no canto superior direito, como no modelo
+\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[escuro] ($(current page.north west)+(0.70\paperwidth,0)$) -- (current page.north east)
+      -- ($(current page.north east)+(0,-7.5mm)$) -- cycle;
+    \fill[nevoa] ($(current page.north west)+(0.66\paperwidth,0)$) -- ($(current page.north west)+(0.70\paperwidth,0)$)
+      -- ($(current page.north east)+(0,-7.5mm)$) -- ($(current page.north east)+(0,-9mm)$) -- cycle;
+    \draw[amarelo,line width=0.6pt] ($(current page.north west)+(0.80\paperwidth,0)$) -- ++(0,-1.6mm)
+      -- ($(current page.north east)+(-4mm,-6.2mm)$) -- ++(-2.2mm,-14mm);
+  \end{tikzpicture}%
+}
+
+% título do slide com a "parte" em destaque acima
+\setbeamertemplate{frametitle}{%
+  \vspace*{1.2mm}%
+  \ifx\insertframesubtitle\empty\else{\scriptsize\bfseries\color{ouro}\MakeUppercase{\insertframesubtitle}}\par\vspace{0.3mm}\fi
+  {\usebeamerfont{frametitle}\usebeamercolor[fg]{frametitle}\insertframetitle}\par
+  \vspace{0.6mm}{\color{amarelo}\rule{14mm}{1.6pt}}%
+}
+
+% ---------------------------------------------------------------- caixas
+\tcbset{
+  caixa/.style={enhanced,colback=creme,colframe=creme,arc=2mm,boxrule=0pt,
+    drop fuzzy shadow=black!45,left=3mm,right=3mm,top=2mm,bottom=2mm},
+  chave/.style={enhanced,colback=nevoa!70,colframe=amarelo,boxrule=0pt,leftrule=2pt,arc=0pt,
+    left=3mm,right=3mm,top=1.5mm,bottom=1.5mm,fontupper=\small},
+  certo/.style={chave,colback=verde!8,colframe=verde},
+  ruim/.style={caixa,colback=vermelho!6,colframe=vermelho!6},
+  bom/.style={caixa,colback=verde!7,colframe=verde!7},
+}
+
+% ---------------------------------------------------------------- código
+\lstdefinestyle{alq}{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{codigo},
+  frame=leftline,framerule=1.2pt,rulecolor=\color{amarelo},
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  aboveskip=1mm,belowskip=1mm,upquote=true,
+  morekeywords={ingrediente,essencia,ritual,principal,ciclo,enquanto,destilar,vezes,oraculo,senao,transmutar,mostrar,revelar,terra,agua,eter,luz},
+  keywordstyle=\color{azul}\bfseries,
+  morecomment=[l]{//},commentstyle=\color{vermelho}\itshape,
+  morestring=[b]",stringstyle=\color{verde},
+  numbers=left,numberstyle=\tiny\color{suave},numbersep=2mm,xleftmargin=6mm,framexleftmargin=5mm,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {â}{{\^a}}1 {ê}{{\^e}}1
+    {ô}{{\^o}}1 {ã}{{\~a}}1 {õ}{{\~o}}1 {ç}{{\c c}}1 {à}{{\`a}}1,
+}
+
+% ---------------------------------------------------------------- utilidades
+\newcommand{\tk}[1]{\textcolor{verde}{\ttfamily #1}}
+\newcommand{\cod}[1]{{\ttfamily #1}}
+\newcommand{\icone}[2]{{\color{#1}\Large #2}}
+% marcador numerado sobre a captura de tela (coordenadas em pixels da imagem 1600x900)
+\newcommand{\marca}[3]{\node[circle,fill=ouro,text=white,font=\scriptsize\bfseries,inner sep=0pt,minimum size=4.2mm,
+  draw=white,line width=0.6pt] at (#1*0.0625mm,{(900-#2)*0.0625mm}) {#3};}
+
+\title{Paracelso: compilador da linguagem Alquimia}
+\author{Leonardo Herrero S. Martins}
+\date{Novembro de 2026}
+
+\begin{document}
+
+% ================================================================ 1. capa
+{\setbeamertemplate{background}{\includegraphics[width=\paperwidth,height=\paperheight]{figuras/fundo.png}}
+\begin{frame}
+  \vspace*{5mm}
+  \begin{tcolorbox}[caixa,width=\textwidth,halign=center,top=2.5mm,bottom=2.5mm]
+    {\color{escuro}\bfseries\LARGE Paracelso: compilador da linguagem Alquimia}\par\vspace{2mm}
+    {\color{escuro}\bfseries\normalsize Gramática LL(1), modo pânico e interface gráfica}
+  \end{tcolorbox}
+  \vspace{4mm}
+  \begin{center}
+    \large Leonardo Herrero S. Martins\,{\small\faUser}
+  \end{center}
+  \vspace{2mm}
+  {\footnotesize
+  \faUniversity\enspace Universidade Tecnológica Federal do Paraná (UTFPR), Medianeira, Paraná, Brasil\par
+  \faGraduationCap\enspace Ciência da Computação \textperiodcentered{} Compiladores \textperiodcentered{} 2\textordmasculine{} trabalho\par
+  \faCalendar[regular]\enspace Novembro de 2026\par}
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[anchor=south east,inner sep=0pt] at ($(current page.south east)+(-6mm,7mm)$)
+      {\includegraphics[height=10mm]{figuras/ensino-publico.png}\hspace{1.5mm}\includegraphics[height=10mm]{figuras/utfpr.png}};
+  \end{tikzpicture}
+\end{frame}}
+
+% ================================================================ 2. o que foi feito
+\begin{frame}{O que foi feito neste trabalho}
+  \vspace{3mm}
+  \begin{columns}[T]
+    \column{0.31\textwidth}
+    \begin{tcolorbox}[caixa,height=40mm,halign=center]
+      \icone{ouro}{\faProjectDiagram}\par\vspace{2mm}
+      {\bfseries\color{escuro}1. Gramática LL(1)}\par\vspace{1.5mm}
+      \footnotesize As regras da linguagem foram ajustadas para o compilador decidir \textbf{olhando um só token}.
+    \end{tcolorbox}
+    \column{0.31\textwidth}
+    \begin{tcolorbox}[caixa,height=40mm,halign=center]
+      \icone{vermelho}{\faExclamationTriangle}\par\vspace{2mm}
+      {\bfseries\color{escuro}2. Modo pânico}\par\vspace{1.5mm}
+      \footnotesize Ao achar um erro, o compilador \textbf{não para}: anota, se recupera e encontra os outros.
+    \end{tcolorbox}
+    \column{0.31\textwidth}
+    \begin{tcolorbox}[caixa,height=40mm,halign=center]
+      \icone{verde}{\faDesktop}\par\vspace{2mm}
+      {\bfseries\color{escuro}3. Interface gráfica}\par\vspace{1.5mm}
+      \footnotesize Uma tela para abrir o código e ver tokens, erros e a árvore sintática.
+    \end{tcolorbox}
+  \end{columns}
+  \vspace{4mm}
+  \begin{tcolorbox}[chave]
+    \textbf{Extras:} linhas com erro destacadas no editor e geração de um programa executável (tradução para C + gcc).
+  \end{tcolorbox}
+\end{frame}
+
+% ================================================================ 3. como o compilador lê
+\begin{frame}{Como o compilador lê um programa}
+  \framesubtitle{Visão geral}
+  \vspace{2mm}
+  \centering
+  \begin{tikzpicture}[
+      passo/.style={draw=escuro,fill=white,rounded corners=2pt,text width=28mm,minimum height=22mm,align=center,
+        font=\footnotesize,blur shadow={shadow blur steps=4,shadow xshift=0.4mm,shadow yshift=-0.4mm}},
+      foco/.style={passo,fill=creme,draw=ouro,line width=0.9pt},
+      seta/.style={-{Stealth[length=2.5mm]},escuro,line width=0.8pt},
+      tok/.style={draw=azul!60,fill=azul!6,rounded corners=1pt,font=\ttfamily\tiny,inner sep=1pt,minimum height=3.5mm}]
+    \node[passo] (a) {\textbf{1. Léxico}\\[1mm]separa o texto em \textbf{tokens} (palavras)\\[1mm]
+      \tikz[baseline]{\node[tok]{ciclo};}\,\tikz[baseline]{\node[tok]{ouro};}\,\tikz[baseline]{\node[tok]{<};}\,\tikz[baseline]{\node[tok]{10};}};
+    \node[foco,right=6mm of a] (b) {\textbf{2. Sintático}\\[1mm]confere se os tokens estão na \textbf{ordem certa}\\[1mm]{\scriptsize\color{ouro}LL(1) + modo pânico}};
+    \node[passo,right=6mm of b] (c) {\textbf{3. Semântico}\\[1mm]confere o \textbf{sentido}: tipos e \mbox{variáveis} declaradas};
+    \node[passo,right=6mm of c] (d) {\textbf{4. Geração}\\[1mm]traduz para \mbox{JavaScript} ou C e \textbf{executa}};
+    \draw[seta] (a) -- (b); \draw[seta] (b) -- (c); \draw[seta] (c) -- (d);
+  \end{tikzpicture}
+  \vspace{5mm}
+  \begin{tcolorbox}[chave]
+    \textbf{Analogia:} é como corrigir uma redação. Primeiro se reconhecem as palavras (léxico), depois a gramática da frase (sintático) e por fim se a frase faz sentido (semântico). Este trabalho foca na etapa 2.
+  \end{tcolorbox}
+\end{frame}
+
+% ================================================================ 4. LL(1)
+\begin{frame}{LL(1): decidir olhando um só token}
+  \framesubtitle{Parte 1 \textperiodcentered{} Gramática LL(1)}
+  \begin{columns}[c]
+    \column{0.50\textwidth}
+    \centering
+    \begin{tikzpicture}[
+        t/.style={draw=azul,fill=azul!8,rounded corners=1.5pt,font=\ttfamily\small,minimum width=24mm,minimum height=7mm},
+        r/.style={draw=verde,fill=verde!8,rounded corners=1.5pt,font=\small,minimum width=27mm,minimum height=7mm},
+        seta/.style={-{Stealth[length=2mm]},escuro,line width=0.7pt}]
+      \node[font=\scriptsize\bfseries,text=suave] at (0,9mm) {primeiro token};
+      \node[font=\scriptsize\bfseries,text=suave] at (40mm,9mm) {regra escolhida};
+      \node[t] (t1) at (0,0) {ciclo};       \node[r] (r1) at (40mm,0) {laço};
+      \node[t] (t2) at (0,-10mm) {oraculo}; \node[r] (r2) at (40mm,-10mm) {condicional (se)};
+      \node[t] (t3) at (0,-20mm) {ingrediente}; \node[r] (r3) at (40mm,-20mm) {declaração};
+      \node[t] (t4) at (0,-30mm) {mostrar}; \node[r] (r4) at (40mm,-30mm) {saída na tela};
+      \foreach \i in {1,...,4} \draw[seta] (t\i) -- (r\i);
+    \end{tikzpicture}
+    \column{0.46\textwidth}
+    \begin{tcolorbox}[chave]
+      Uma gramática é \textbf{LL(1)} quando \textbf{o primeiro token sempre basta} para saber qual regra usar.
+    \end{tcolorbox}
+    \vspace{2mm}
+    \begin{tcolorbox}[chave,colframe=vermelho]
+      Quando duas regras podem começar com o mesmo token, o compilador fica em dúvida: isso é um \textbf{conflito}.
+    \end{tcolorbox}
+    \vspace{2mm}
+    {\scriptsize\color{suave}O nome: lê da esquerda (\textbf{L}), deriva pela esquerda (\textbf{L}), olha \textbf{1} token à frente.}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 5. três problemas
+\begin{frame}{A primeira versão da gramática tinha 3 problemas}
+  \framesubtitle{Parte 1 \textperiodcentered{} Gramática LL(1)}
+  \vspace{2mm}
+  \begin{columns}[T]
+    \column{0.31\textwidth}
+    \begin{tcolorbox}[ruim,height=47mm]
+      {\small\bfseries\color{vermelho}1. Ambiguidade}\par\vspace{2mm}
+      \centering{\ttfamily\large 1 + 2 * 3}\par\vspace{2mm}
+      \raggedright\footnotesize Dá para ler de dois jeitos:\\
+      \cod{(1 + 2) * 3} ou \cod{1 + (2 * 3)}.\\[1mm]
+      A regra não dizia qual operação vem primeiro.
+    \end{tcolorbox}
+    \column{0.31\textwidth}
+    \begin{tcolorbox}[ruim,height=47mm]
+      {\small\bfseries\color{vermelho}\raggedright 2. Recursão à esquerda\par}\vspace{2mm}
+      \centering{\ttfamily\tiny comandos ::= comandos comando}\par\vspace{2mm}
+      \raggedright\footnotesize Para ler \emph{comandos}, a regra manda ler \emph{comandos} primeiro.\\[1mm]
+      O programa chamaria a si mesmo para sempre: \textbf{laço infinito}.
+    \end{tcolorbox}
+    \column{0.31\textwidth}
+    \begin{tcolorbox}[ruim,height=47mm]
+      {\small\bfseries\color{vermelho}3. Início igual}\par\vspace{2mm}
+      \centering{\ttfamily\large ouro}\quad ou\quad{\ttfamily\large ouro = 5}\par\vspace{2mm}
+      \raggedright\footnotesize Duas regras começam com o mesmo token (o nome da variável).\\[1mm]
+      Olhando só \cod{ouro}, não dá para saber qual usar.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 6. três correções
+\begin{frame}{As 3 correções}
+  \framesubtitle{Parte 1 \textperiodcentered{} Gramática LL(1)}
+  \vspace{2mm}
+  \begin{columns}[T]
+    \column{0.31\textwidth}
+    \begin{tcolorbox}[bom,height=47mm]
+      {\small\bfseries\color{verde}1. Precedência}\par\vspace{2mm}
+      \footnotesize Uma regra para cada nível de operador: \cod{*} fica abaixo de \cod{+}.\par\vspace{2mm}
+      \centering{\ttfamily\normalsize 1 + (2 * 3)}\par\vspace{1mm}
+      \raggedright Agora só existe uma leitura, como na matemática.
+    \end{tcolorbox}
+    \column{0.31\textwidth}
+    \begin{tcolorbox}[bom,height=47mm]
+      {\small\bfseries\color{verde}2. Recursão à direita}\par\vspace{2mm}
+      \footnotesize A regra passa a dizer:\\[1mm]
+      ``lê \textbf{um} comando e depois \textbf{o resto}; se não houver mais, para''.\\[2mm]
+      Cada passo consome um token, então não há mais laço infinito.
+    \end{tcolorbox}
+    \column{0.31\textwidth}
+    \begin{tcolorbox}[bom,height=47mm]
+      {\small\bfseries\color{verde}3. Fatoração}\par\vspace{2mm}
+      \footnotesize A parte comum vira uma regra só:\\[1mm]
+      ``lê o nome; \textbf{depois} vê se vem \cod{=}''.\par\vspace{2mm}
+      \centering{\ttfamily\normalsize ouro}\,\textcolor{suave}{[}{\ttfamily\normalsize = 5}\textcolor{suave}{]}\par\vspace{1mm}
+      \raggedright A decisão fica para o token seguinte.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 7. resultado
+\begin{frame}{Resultado: de 14 conflitos para nenhum}
+  \framesubtitle{Parte 1 \textperiodcentered{} Gramática LL(1)}
+  \vspace{2mm}
+  \centering
+  \begin{tikzpicture}[
+      et/.style={draw=escuro,fill=white,rounded corners=1.5pt,text width=24mm,minimum height=23mm,align=center,
+        blur shadow={shadow blur steps=4,shadow xshift=0.4mm,shadow yshift=-0.4mm}},
+      seta/.style={-{Stealth[length=2mm]},escuro,line width=0.6pt},
+      tr/.style={font=\tiny,text=ouro,align=center,text width=13mm,above=0.5mm}]
+    \node[et] (a) {{\scriptsize\bfseries Original}\\[1mm]{\Huge\bfseries\color{vermelho}14}\\{\tiny conflitos}};
+    \node[et,right=13mm of a] (b) {{\scriptsize\bfseries Após correção 1}\\[1mm]{\Huge\bfseries\color{vermelho}13}\\{\tiny conflitos}};
+    \node[et,right=13mm of b] (c) {{\scriptsize\bfseries Após correção 2}\\[1mm]{\Huge\bfseries\color{ouro}2}\\{\tiny conflitos}};
+    \node[et,right=13mm of c,draw=verde,line width=0.9pt,fill=verde!5] (d) {{\scriptsize\bfseries Após correção 3}\\[1mm]{\Huge\bfseries\color{verde}0}\\{\tiny conflitos}};
+    \draw[seta] (a) -- node[tr]{precedência} (b);
+    \draw[seta] (b) -- node[tr]{recursão à direita} (c);
+    \draw[seta] (c) -- node[tr]{fatoração} (d);
+    \node[below=1.5mm of d,font=\small\bfseries,text=verde] {\faCheck\ é LL(1)};
+  \end{tikzpicture}
+  \vspace{3mm}
+  \begin{tcolorbox}[chave]
+    Os números não são contados à mão: \textbf{o próprio compilador verifica a gramática} e mostra os conflitos de cada etapa na aba \textbf{Gramática LL(1)} da interface.
+  \end{tcolorbox}
+\end{frame}
+
+% ================================================================ 8. modo pânico
+\begin{frame}{Modo pânico: não parar no primeiro erro}
+  \framesubtitle{Parte 2 \textperiodcentered{} Recuperação de erros}
+  \begin{columns}[T]
+    \column{0.40\textwidth}
+    \small
+    Quando encontra um erro, o compilador:\par\vspace{2mm}
+    \begin{tcolorbox}[chave,fontupper=\footnotesize]
+      {\color{vermelho}\faPen}\enspace\textbf{1. Anota} o erro (linha, o que achou e o que esperava)
+    \end{tcolorbox}
+    \begin{tcolorbox}[chave,fontupper=\footnotesize]
+      {\color{suave}\faForward}\enspace\textbf{2. Pula} tokens até achar um \textbf{ponto seguro}
+    \end{tcolorbox}
+    \begin{tcolorbox}[chave,fontupper=\footnotesize]
+      {\color{verde}\faPlay}\enspace\textbf{3. Continua} a análise dali
+    \end{tcolorbox}
+    \column{0.56\textwidth}
+    \centering
+    {\scriptsize\color{suave}Exemplo: faltou a palavra \tk{enquanto} no laço}\par\vspace{2mm}
+    \begin{tikzpicture}[
+        tok/.style={draw=escuro,fill=white,rounded corners=1pt,minimum height=7mm,minimum width=9mm,font=\ttfamily\small},
+        desc/.style={tok,draw=suave!60,text=suave,fill=nevoa},
+        sinc/.style={tok,draw=verde,fill=verde!10,line width=1pt},
+        err/.style={tok,draw=vermelho,line width=1pt}]
+      \node[tok] (t1) {ciclo};
+      \node[err,right=1.5mm of t1] (t2) {ouro};
+      \node[desc,right=1.5mm of t2] (t3) {<};
+      \node[desc,right=1.5mm of t3] (t4) {10};
+      \node[sinc,right=1.5mm of t4] (t5) {\{};
+      \draw[suave,line width=0.8pt] (t3.west) -- (t3.east) (t4.west) -- (t4.east) (t2.west) -- (t2.east);
+      \draw[{Stealth[length=1.8mm]}-,vermelho] (t2.north) -- ++(0,6mm) node[above,font=\scriptsize,align=center]{1. erro: esperava\\\tk{enquanto}};
+      \draw[decorate,decoration={brace,mirror,amplitude=1.5mm},suave] ([yshift=-1.5mm]t2.south west) -- ([yshift=-1.5mm]t4.south east)
+        node[midway,below=2mm,font=\scriptsize,text=suave]{2. pulados};
+      \draw[{Stealth[length=1.8mm]}-,verde] (t5.north) -- ++(0,6mm) node[above,font=\scriptsize,align=center,text=verde]{3. ponto seguro:\\continua aqui};
+    \end{tikzpicture}
+    \vspace{3mm}
+    \begin{tcolorbox}[certo]
+      Resultado: \textbf{todos os erros} do programa aparecem de uma vez, sem mensagens repetidas.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 9. pontos seguros e código da aula
+\begin{frame}{O que é um ponto seguro}
+  \framesubtitle{Parte 2 \textperiodcentered{} Recuperação de erros}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+    \begin{tcolorbox}[caixa,fontupper=\footnotesize,top=1.5mm,bottom=1.5mm]
+      {\bfseries\color{escuro}Ponto seguro = um token onde dá para recomeçar}\par\vspace{1.5mm}
+      \faAngleRight\enspace o \textbf{início} de um novo comando:\\
+      \hspace*{4mm}\tk{ciclo}, \tk{oraculo}, \tk{ingrediente}, \tk{mostrar}\dots\\[1mm]
+      \faAngleRight\enspace o que vem \textbf{depois} do comando: \tk{\}}\\[1mm]
+      \faAngleRight\enspace o \tk{;} encerra o comando com erro
+    \end{tcolorbox}
+    \vspace{1mm}
+    {\tiny\color{suave}Na teoria: \textbf{FIRST} (o que pode começar a regra) $\cup$ \textbf{FOLLOW} (o que pode vir depois dela). O compilador calcula esses conjuntos a partir da gramática.}
+    \column{0.49\textwidth}
+    {\footnotesize\bfseries\color{escuro}Feito de forma análoga ao código da aula}\par\vspace{2mm}
+    \footnotesize
+    \renewcommand{\arraystretch}{1.35}
+    \begin{tabular}{>{\ttfamily}l>{\ttfamily}l}
+      \toprule
+      \textsf{\textbf{Código da aula}} & \textsf{\textbf{Paracelso}} \\
+      \midrule
+      consumeUntil & consumirAte \\
+      RecoverySet & ConjuntoRecuperacao \\
+      First & Primeiro \\
+      ParseEOFException & ErroFimDeArquivo \\
+      \bottomrule
+    \end{tabular}\par\vspace{2mm}
+    {\scriptsize\color{suave}A função \cod{consumirAte} é a que “pula” os tokens até o ponto seguro.}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 10. exemplo
+\begin{frame}[fragile]{Exemplo: 4 erros, 4 mensagens}
+  \framesubtitle{Parte 2 \textperiodcentered{} Recuperação de erros}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+\begin{lstlisting}[style=alq]
+// exemplos/invalido_panico.alq
+ingrediente terra ouro = 5;
+ingrediente texto nome;   // tipo inválido
+
+ritual principal {
+    ingrediente agua pureza = 0.5   // sem ;
+    ciclo ouro < 10 {     // sem "enquanto"
+        transmutar ouro = ouro + 1;
+    }
+    destilar 3 vezes {
+        pureza = (pureza + 0.1;   // sem )
+    }
+    mostrar(ouro, pureza);
+}
+\end{lstlisting}
+    \column{0.50\textwidth}
+    \footnotesize\bfseries\color{escuro}O compilador relata os quatro:\par\vspace{1mm}\normalfont\color{texto}
+    \begin{tcolorbox}[chave,fontupper=\scriptsize,colframe=vermelho]
+      \textbf{Linha 3:} encontrado \tk{texto}; esperado um tipo (\tk{terra}, \tk{agua}, \tk{eter} ou \tk{luz})
+    \end{tcolorbox}
+    \begin{tcolorbox}[chave,fontupper=\scriptsize,colframe=vermelho]
+      \textbf{Linha 7:} encontrado \tk{ciclo}; esperado \tk{;} {\color{suave}(o \tk{;} faltou no fim da linha 6)}
+    \end{tcolorbox}
+    \begin{tcolorbox}[chave,fontupper=\scriptsize,colframe=vermelho]
+      \textbf{Linha 7:} encontrado \tk{ouro}; esperado \tk{enquanto}
+    \end{tcolorbox}
+    \begin{tcolorbox}[chave,fontupper=\scriptsize,colframe=vermelho]
+      \textbf{Linha 11:} encontrado \tk{;}; esperado \tk{)}
+    \end{tcolorbox}
+    {\scriptsize\color{suave}Sem o modo pânico, só a primeira mensagem apareceria.}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 11. interface
+\begin{frame}{A interface}
+  \framesubtitle{Parte 3 \textperiodcentered{} Interface gráfica}
+  \begin{columns}[T]
+    \column{0.68\textwidth}
+    \begin{tikzpicture}
+      \node[anchor=south west,inner sep=0pt,draw=suave!40] at (0,0) {\includegraphics[width=100mm]{figuras/tela-panico.png}};
+      \marca{500}{23}{1}
+      \marca{760}{70}{2}
+      \marca{640}{250}{3}
+      \marca{200}{690}{4}
+      \marca{1300}{170}{5}
+      \marca{300}{885}{6}
+      \marca{1357}{60}{7}
+    \end{tikzpicture}
+    \column{0.30\textwidth}
+    \scriptsize
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{@{}c@{\hspace{1.5mm}}>{\raggedright\arraybackslash}p{36mm}@{}}
+      \textcolor{ouro}{\textbf{1}} & Abrir, salvar e exemplos (\textbf{leitura de arquivos}) \\
+      \textcolor{ouro}{\textbf{2}} & Programa \textbf{aceito ou rejeitado} \\
+      \textcolor{ouro}{\textbf{3}} & \textbf{Código}, com as linhas de erro destacadas \\
+      \textcolor{ouro}{\textbf{4}} & \textbf{Mensagens de erro} e rastro do modo pânico \\
+      \textcolor{ouro}{\textbf{5}} & \textbf{Árvore sintática}, tokens e gramática LL(1) \\
+      \textcolor{ouro}{\textbf{6}} & \textbf{Contagem} de linhas, tokens e erros \\
+      \textcolor{ouro}{\textbf{7}} & Executar e gerar executável \\
+    \end{tabular}\par\vspace{2mm}
+    {\tiny\color{suave}A análise é refeita a cada tecla digitada.}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 12. extras
+\begin{frame}{Pontos extras}
+  \vspace{2mm}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \begin{tcolorbox}[caixa,height=46mm]
+      {\bfseries\color{escuro}\faHighlighter\enspace Realce das linhas com erro}\par\vspace{2mm}
+      \footnotesize
+      \begin{itemize}
+        \item A linha com erro fica com \textbf{fundo colorido}
+        \item O token com problema ganha um \textbf{sublinhado ondulado}
+        \item Os tokens pulados pelo modo pânico aparecem \textbf{riscados}
+        \item Um marcador mostra onde \textbf{faltou} um \tk{;}
+      \end{itemize}
+    \end{tcolorbox}
+    \column{0.48\textwidth}
+    \begin{tcolorbox}[caixa,height=46mm]
+      {\bfseries\color{escuro}\faCogs\enspace Programa executável}\par\vspace{3mm}
+      \centering
+      \begin{tikzpicture}[b/.style={draw=escuro,fill=white,rounded corners=1pt,font=\scriptsize\ttfamily,minimum height=6mm,inner sep=1.5mm},
+          s/.style={-{Stealth[length=1.8mm]},escuro,line width=0.6pt}]
+        \node[b] (a) {.alq};
+        \node[b,right=13mm of a] (c) {.c};
+        \node[b,right=13mm of c] (e) {.exe};
+        \draw[s] (a) -- node[above,font=\tiny,text=suave]{traduz} (c);
+        \draw[s] (c) -- node[above,font=\tiny,text=suave]{gcc} (e);
+      \end{tikzpicture}\par\vspace{3mm}
+      \raggedright\footnotesize
+      O programa em Alquimia é traduzido para a linguagem C, e o compilador \textbf{gcc} gera um executável de verdade.\\[1mm]
+      Botão \textbf{Gerar executável} na interface.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 13. demonstração
+\begin{frame}{Demonstração}
+  \vspace{2mm}
+  \begin{columns}[c]
+    \column{0.62\textwidth}
+    \begin{enumerate}
+      \setlength{\itemsep}{2.5mm}
+      \item Abrir um programa \textbf{correto}: tokens, árvore e ``Programa aceito''
+      \item Clicar em \textbf{Executar} e ver a saída
+      \item Abrir o programa \textbf{com erros}: linhas destacadas e as 4 mensagens
+      \item Apagar um \tk{;} ao vivo: o erro aparece na hora
+    \end{enumerate}
+    \column{0.34\textwidth}
+    \begin{tcolorbox}[caixa,halign=center]
+      {\footnotesize Para abrir a interface}\par\vspace{1.5mm}
+      {\ttfamily\small node src/servidor.js}\par\vspace{1.5mm}
+      {\scriptsize\color{suave}ou dois cliques em\\\cod{iniciar-interface.cmd}}
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ================================================================ 14. conclusão
+\begin{frame}{Conclusão}
+  \begin{columns}[c]
+    \column{0.60\textwidth}
+    \begin{itemize}
+      \setlength{\itemsep}{2.5mm}
+      \item A gramática virou \textbf{LL(1)} com 3 correções: de 14 conflitos para nenhum
+      \item O \textbf{modo pânico} encontra todos os erros de uma vez, como no código da aula
+      \item A \textbf{interface} mostra código, tokens, erros e árvore, com os pontos extras
+    \end{itemize}
+    \column{0.36\textwidth}
+    \begin{tcolorbox}[caixa,halign=center]
+      {\color{escuro}\bfseries\LARGE Obrigado!}\par\vspace{1.5mm}
+      {\small Perguntas?}
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+\end{document}

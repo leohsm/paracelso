@@ -2,6 +2,17 @@
 
 Projeto didático baseado em um glossário de temática alquímica fornecido como referência. Implementa análise léxica, análise sintática LL(1) com recuperação de erros em modo pânico, análise semântica, tradução para JavaScript e para C, além de uma interface gráfica. O compilador é escrito em JavaScript e requer **Node.js 20 ou superior**, sem pacotes externos.
 
+## Entrega
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| [`apresentacao.pdf`](apresentacao.pdf) | Slides do 2º trabalho: transformação em LL(1), modo pânico e interface |
+| [`artigo.pdf`](artigo.pdf) | Artigo no formato SBC do 1º trabalho (definição, análises, BNF e exemplos) |
+| [`iniciar-interface.cmd`](iniciar-interface.cmd) | Abre a interface gráfica no Windows (dois cliques); exige Node.js 20+ |
+| [`exemplos/`](exemplos) | Programas válido e inválidos; `invalido_panico.alq` demonstra o modo pânico |
+| [`src/`](src), [`gui/`](gui), [`tests/`](tests) | Código do compilador, da interface e testes (`node --test`) |
+| [`docs/`](docs) | Gramática, etapas LL(1), fontes LaTeX do artigo e dos slides |
+
 ## Interface gráfica (2º trabalho)
 
 ```sh
@@ -36,7 +47,7 @@ O rodapé alterna entre o tema escuro (nigredo) e o claro (pergaminho), que proj
 | Extra: realce das linhas com erro | Fundo e número da linha destacados, sublinhado no token, tokens descartados riscados e marcador no ponto em que falta um símbolo |
 | Extra: código executável | Botão Gerar executável e opção `--executavel`: tradução para C (`src/gerador_c.js`) compilada com o gcc |
 
-O roteiro da apresentação, com os passos da transformação em LL(1), o código do modo pânico e a ordem sugerida da demonstração, está em [docs/apresentacao.md](docs/apresentacao.md).
+O roteiro da apresentação, com os passos da transformação em LL(1), o código do modo pânico e a ordem sugerida da demonstração, está em [docs/apresentacao.md](docs/apresentacao.md). Os slides estão em [apresentacao.pdf](apresentacao.pdf). Uma versão mais técnica, com FIRST/FOLLOW, código e tabelas, está em [docs/slides/slides-detalhados.pdf](docs/slides/slides-detalhados.pdf). As fontes Beamer ficam em `docs/slides/` e seguem o visual do modelo de apresentação da UTFPR.
 
 ### gcc
 
@@ -98,7 +109,7 @@ As opções de saída são mutuamente exclusivas. `--gerar -` e `--gerar-c -` es
 | Lista sem/com atribuição | `ingrediente terra a, b;` e `ingrediente terra a = 1, b = 2;` |
 | Ao menos três tipos | `terra` (inteiro), `agua` (real), `eter` (texto), `luz` (booleano) |
 | Entrada padrão | Sem argumento de arquivo, lê stdin até EOF |
-| Parte escrita no formato SBC | `docs/artigo.tex`, `docs/artigo.pdf` e estilo SBC incluído |
+| Parte escrita no formato SBC | `artigo.pdf`, com a fonte em `docs/artigo.tex` e o estilo SBC incluído |
 | Gramática em BNF e exemplos | `docs/gramatica.bnf` e `exemplos/*.alq`, também incluídos no artigo |
 
 A análise semântica acrescenta verificação de tipos, resolução de nomes, escopos e constantes. Funções, parâmetros, retorno, arrays e entrada de dados durante a execução ficam fora desta versão; o glossário contém propostas para extensões futuras.
@@ -167,7 +178,7 @@ A suíte contém **84 testes**. Eles cobrem aceitação, rejeição, recuperaç�
 
 ## Artigo SBC (1º trabalho)
 
-O [artigo](docs/artigo.tex) contém definição de compiladores, descrições das três análises, documentação da implementação, BNF completa, programa válido, programas inválidos com explicação dos erros e resultados dos testes. A autoria está preenchida com Leonardo Herrero S. Martins, Ciência da Computação, Universidade Tecnológica Federal do Paraná (UTFPR), Medianeira -- Paraná -- Brasil, sem e-mail.
+O [artigo](artigo.pdf) ([fonte LaTeX](docs/artigo.tex)) contém definição de compiladores, descrições das três análises, documentação da implementação, BNF completa, programa válido, programas inválidos com explicação dos erros e resultados dos testes. A autoria está preenchida com Leonardo Herrero S. Martins, Ciência da Computação, Universidade Tecnológica Federal do Paraná (UTFPR), Medianeira -- Paraná -- Brasil, sem e-mail.
 
 O arquivo `docs/sbc-template.sty` foi obtido do [modelo disponibilizado pelo SBGames](https://www.sbgames.org/arquivos/Template_SBC/template-latex/), evento da SBC. A fonte de formatação está preservada no projeto.
 
@@ -178,5 +189,7 @@ cd docs
 pdflatex -interaction=nonstopmode -halt-on-error artigo.tex
 pdflatex -interaction=nonstopmode -halt-on-error artigo.tex
 ```
+
+O PDF é gerado em `docs/`; copie-o para a raiz como `artigo.pdf`. O mesmo vale para os slides: `docs/slides/slides.tex` gera `slides.pdf`, que corresponde a `apresentacao.pdf` na raiz.
 
 Alternativamente, use `tectonic artigo.tex` na pasta `docs`. No Overleaf, envie os arquivos de `docs` e `exemplos`, preservando essa estrutura de pastas, e selecione `docs/artigo.tex` como documento principal. Não é necessário BibTeX: as referências estão no próprio artigo.
