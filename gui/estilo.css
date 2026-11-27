@@ -279,7 +279,8 @@ input[type="checkbox"] { accent-color: var(--ouro); margin: 0; }
 .ok-texto { color: var(--verdete); }
 
 /* ---------- árvore ---------- */
-.tela-arvore { background-color: var(--superficie); }
+.tela-arvore { background-color: var(--superficie); cursor: grab; user-select: none; touch-action: none; }
+.tela-arvore.arrastando, .tela-arvore.arrastando .no { cursor: grabbing; }
 /* Pauta de caderno de laboratório: filete muito sutil a cada 24 px (espaco-6), dentro do SVG. */
 .pauta { stroke: var(--linha); stroke-width: 1; opacity: 0.5; fill: none; }
 .tela-arvore .vazio-painel { padding: var(--espaco-4); }

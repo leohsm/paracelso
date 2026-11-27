@@ -42,7 +42,7 @@ O rodapé alterna entre o tema escuro (nigredo) e o claro (pergaminho), que proj
 | Texto de aceitação ou não | Barra de fases com os glifos da tria prima (Sal = léxico, Mercúrio = sintático, Enxofre = semântico) e a frase "Programa aceito. Transmutação concluída…" ou "Programa rejeitado…" |
 | Mensagens de erro | Aba Mensagens (clique para localizar) |
 | Sincronização do modo pânico | `consumirAte` em `src/parser.js` e conjuntos em `src/recuperacao.js`, análogos a `consumeUntil`, `RecoverySet`, `First` e `ParseEOFException` do código de referência; rastro na aba Modo pânico |
-| Árvore sintática | Aba Árvore sintática: árvore de derivação LL(1) (com nós de erro) ou AST, com zoom e nós recolhíveis |
+| Árvore sintática | Aba Árvore sintática: árvore de derivação LL(1) (com nós de erro) ou AST; zoom pela roda do mouse ou pelos botões, arraste para mover e nós recolhíveis |
 | Transformação em LL(1), para a apresentação | `docs/ll1/etapa*.bnf`, aba Gramática LL(1) e `node src/cli.js --ll1` |
 | Extra: realce das linhas com erro | Fundo e número da linha destacados, sublinhado no token, tokens descartados riscados e marcador no ponto em que falta um símbolo |
 | Extra: código executável | Botão Gerar executável e opção `--executavel`: tradução para C (`src/gerador_c.js`) compilada com o gcc |

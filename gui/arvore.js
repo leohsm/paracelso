@@ -7,6 +7,8 @@ import { categoria } from '../src/diagnostico.js';
 import { escapar } from './editor.js';
 
 const ALTURA = 40, DISTANCIA_Y = 72, ESPACO_X = 16, FONTE = '500 12px "IBM Plex Mono", Consolas, monospace';
+const ZOOM_MIN = 0.15, ZOOM_MAX = 3;
+const LIMIAR_ARRASTE = 4;   // px de movimento até um clique virar arraste
 const LITERAIS = new Set(['INTEIRO', 'REAL', 'TEXTO', 'verdadeiro', 'falso', 'ativo', 'inativo']);
 let contexto;
 const largura = texto => {
@@ -99,7 +101,11 @@ export class VisorArvore {
     this.recolhidos = new Set();
     this.selecionado = null;
     this.raiz = null;
+    this.arrastou = false;
+    tela.addEventListener('wheel', e => this.rodarMouse(e), { passive: false });
+    tela.addEventListener('pointerdown', e => this.iniciarArraste(e));
     tela.addEventListener('click', e => {
+      if (this.arrastou) { this.arrastou = false; return; }   // fim de um arraste, não um clique
       const g = e.target.closest('[data-caminho]');
       if (!g) return;
       const no = this.indice.get(g.dataset.caminho);
@@ -131,19 +137,85 @@ export class VisorArvore {
     if (!this.raiz) return;
     // Zoom inicial: cabe na largura quando possível, sem ficar ilegível.
     this.zoom = Math.max(0.75, Math.min(1, (this.tela.clientWidth - 20) / this.dimensoes.largura));
-    this.desenhar();
+    this.aplicarZoom();
     this.tela.scrollTop = 0;
     this.tela.scrollLeft = Math.max(0, this.raiz.x * this.zoom - this.tela.clientWidth / 2);
   }
 
   ajustar() {
     if (!this.dimensoes) return;
-    this.zoom = Math.max(0.15, Math.min(1.25, (this.tela.clientWidth - 20) / this.dimensoes.largura));
-    this.desenhar();
+    this.zoom = Math.max(ZOOM_MIN, Math.min(1.25, (this.tela.clientWidth - 20) / this.dimensoes.largura));
+    this.aplicarZoom();
   }
-  ampliar(fator) {
-    this.zoom = Math.max(0.15, Math.min(3, this.zoom * fator));
-    this.desenhar();
+
+  /**
+   * Multiplica o zoom por `fator`, mantendo parado o ponto da tela (mx, my),
+   * em pixels relativos ao painel. Sem ponto, usa o centro do painel (botões − e +).
+   */
+  ampliar(fator, mx = this.tela.clientWidth / 2, my = this.tela.clientHeight / 2) {
+    if (!this.dimensoes) return;
+    const antes = this.zoom, depois = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, antes * fator));
+    if (depois === antes) return;
+    const cx = (this.tela.scrollLeft + mx) / antes, cy = (this.tela.scrollTop + my) / antes;
+    this.zoom = depois;
+    this.aplicarZoom();
+    this.tela.scrollLeft = cx * depois - mx;
+    this.tela.scrollTop = cy * depois - my;
+  }
+
+  /** Roda do mouse ou pinça do touchpad: zoom em torno do cursor. */
+  rodarMouse(e) {
+    if (!this.dimensoes) return;
+    e.preventDefault();
+    const pixels = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * this.tela.clientHeight : e.deltaY;
+    const r = this.tela.getBoundingClientRect();
+    this.ampliar(Math.exp(-pixels * 0.002), e.clientX - r.left, e.clientY - r.top);
+  }
+
+  /** Arrastar com o botão esquerdo move a árvore; um clique sem movimento continua valendo. */
+  iniciarArraste(e) {
+    this.arrastou = false;
+    if (e.button !== 0 || !this.dimensoes) return;
+    const r = this.tela.getBoundingClientRect();
+    // Clique nas barras de rolagem: deixa o navegador tratar.
+    if (e.clientX - r.left >= this.tela.clientWidth || e.clientY - r.top >= this.tela.clientHeight) return;
+    const inicio = { x: e.clientX, y: e.clientY, esquerda: this.tela.scrollLeft, topo: this.tela.scrollTop };
+    const mover = ev => {
+      const dx = ev.clientX - inicio.x, dy = ev.clientY - inicio.y;
+      if (!this.arrastou) {
+        if (Math.hypot(dx, dy) < LIMIAR_ARRASTE) return;
+        this.arrastou = true;
+        this.tela.setPointerCapture(e.pointerId);
+        this.tela.classList.add('arrastando');
+      }
+      this.tela.scrollLeft = inicio.esquerda - dx;
+      this.tela.scrollTop = inicio.topo - dy;
+    };
+    const soltar = () => {
+      this.tela.removeEventListener('pointermove', mover);
+      this.tela.removeEventListener('pointerup', soltar);
+      this.tela.removeEventListener('pointercancel', soltar);
+      this.tela.classList.remove('arrastando');
+    };
+    this.tela.addEventListener('pointermove', mover);
+    this.tela.addEventListener('pointerup', soltar);
+    this.tela.addEventListener('pointercancel', soltar);
+  }
+
+  /** Aplica o zoom só redimensionando o SVG (sem redesenhar os nós). */
+  aplicarZoom() {
+    const svg = this.tela.querySelector('svg');
+    if (!svg || !this.dimensoes) return;
+    const z = this.zoom;
+    // O SVG ocupa pelo menos o painel inteiro, para a pauta cobrir todo o fundo.
+    const w = Math.max(this.dimensoes.largura, this.tela.clientWidth / z);
+    const h = Math.max(this.dimensoes.altura, this.tela.clientHeight / z);
+    svg.setAttribute('width', w * z);
+    svg.setAttribute('height', h * z);
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const fundo = svg.querySelector('.fundo');
+    fundo.setAttribute('width', w);
+    fundo.setAttribute('height', h);
   }
 
   desenhar() {
@@ -198,12 +270,14 @@ export class VisorArvore {
         (dica ? `<title>${escapar(dica)}</title>` : '') + '</g>';
     };
     visitar(this.raiz);
-    // O SVG ocupa pelo menos o painel inteiro, para a pauta cobrir todo o fundo.
-    const z = this.zoom;
-    const w = Math.max(larguraTotal, this.tela.clientWidth / z), h = Math.max(alturaTotal, this.tela.clientHeight / z);
-    this.tela.innerHTML = `<svg width="${w * z}" height="${h * z}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Árvore sintática">` +
+    // Redesenhar (por exemplo, ao recolher um nó) preserva a posição de rolagem.
+    const { scrollLeft, scrollTop } = this.tela;
+    this.tela.innerHTML = '<svg role="img" aria-label="Árvore sintática">' +
       '<defs><pattern id="pauta" width="24" height="24" patternUnits="userSpaceOnUse"><path class="pauta" d="M0 23.5H24"/></pattern></defs>' +
-      `<rect width="${w}" height="${h}" fill="url(#pauta)"/>` +
+      '<rect class="fundo" fill="url(#pauta)"/>' +
       `<g class="arestas">${arestas}</g><g>${nos}</g></svg>`;
+    this.aplicarZoom();
+    this.tela.scrollLeft = scrollLeft;
+    this.tela.scrollTop = scrollTop;
   }
 }
